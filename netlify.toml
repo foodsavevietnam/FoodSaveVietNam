@@ -97,13 +97,9 @@
   to = "/FOODSAVE_APP.html"
   status = 302
 
-# Tác vụ đổi nhãn/giá và thông báo, chạy mỗi 5 phút
-[functions."label-automation"]
-  schedule = "*/5 * * * *"
-
-# Tác vụ đơn hàng (hạn thanh toán, vắng mặt, nhắc lấy hàng), chạy mỗi 5 phút
-[functions."order-automation"]
-  schedule = "*/5 * * * *"
+# Tác vụ hợp nhất (nhãn/giá + đơn hàng + outbox), chạy mỗi 15 phút (giảm 83% lượt gọi cron)
+[functions."automation-cron"]
+  schedule = "*/15 * * * *"
 
 # HTTP Security Headers toàn trang (CSP ở chế độ Report-Only để không chặn nhầm tài nguyên live)
 [[headers]]

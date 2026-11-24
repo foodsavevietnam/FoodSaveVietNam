@@ -10,6 +10,7 @@ import { teamService } from "./teamService";
 import { VISIBLE_WINDOW_MS } from "./locationService";
 import { logger } from "../utils/logger";
 import { bestOrder, routeDirectionsLinks, type DirectionsLinks } from "../core/routing";
+import { normalizePhone } from "../utils/phone";
 
 type VolunteerRoute = { ordered_stops: Array<{ lat: number; lng: number; label: string }>; directions: DirectionsLinks };
 type StoreInfo = { name?: string | null; latitude?: number | null; longitude?: number | null };
@@ -56,11 +57,6 @@ const buildVolunteerRoute = async (volunteerId: string, running: Array<Record<st
     ordered_stops: ordered.map(({ lat, lng, label }) => ({ lat, lng, label })),
     directions: routeDirectionsLinks(ordered.map((s) => ({ lat: s.lat, lng: s.lng })), dropoff, { origin: here })
   };
-};
-
-const normalizePhone =(value: string): string => {
-  const digits = value.replace(/\D/g, "");
-  return digits.startsWith("84") && digits.length >= 11 ? "0" + digits.slice(2) : digits;
 };
 
 interface VolunteerRow {

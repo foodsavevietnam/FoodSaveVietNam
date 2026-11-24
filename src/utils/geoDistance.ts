@@ -1,3 +1,5 @@
+import { haversineM } from "../core/geo/distance";
+
 export interface Coordinates {
   latitude: number;
   longitude: number;
@@ -10,7 +12,6 @@ export interface GeoBounds {
   maxLongitude: number;
 }
 
-const EARTH_RADIUS_KM = 6371;
 const KM_PER_LATITUDE_DEGREE = 111.32;
 
 const toRadians = (degree: number): number => degree * (Math.PI / 180);
@@ -24,14 +25,10 @@ export const isValidCoordinates = (coordinates: { latitude?: number | undefined;
 };
 
 export const distanceKmBetween = (from: Coordinates, to: Coordinates): number => {
-  const latDelta = toRadians(to.latitude - from.latitude);
-  const lngDelta = toRadians(to.longitude - from.longitude);
-  const fromLat = toRadians(from.latitude);
-  const toLat = toRadians(to.latitude);
-
-  const a = Math.sin(latDelta / 2) ** 2 + Math.cos(fromLat) * Math.cos(toLat) * Math.sin(lngDelta / 2) ** 2;
-  const clamped = Math.min(1, Math.max(0, a));
-  return EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(clamped), Math.sqrt(1 - clamped));
+  return haversineM(
+    { lat: from.latitude, lng: from.longitude },
+    { lat: to.latitude, lng: to.longitude }
+  ) / 1000;
 };
 
 export const roundDistanceKm = (distanceKm: number): number => {

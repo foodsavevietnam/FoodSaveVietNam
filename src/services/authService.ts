@@ -24,6 +24,7 @@ import { logger } from "../utils/logger";
 import { handleSupabaseError } from "./supabaseService";
 import { payoutAccountService } from "./payoutAccountService";
 import { maskAccountNumber, normalizeAccountNumber } from "../utils/payoutCrypto";
+import { normalizePhone, normalizePhoneForSms, vnPhoneLookupVariants } from "../utils/phone";
 
 type AuthAuditEvent =
   | "REGISTER_SUCCESS"
@@ -131,49 +132,6 @@ interface OAuthOtpChallenge {
 export type GoogleOAuthStartResult = OAuthStartResult & { provider: "google" };
 export type GoogleOtpSentResult = OAuthOtpSentResult & { provider: "google" };
 export type FacebookOAuthStartResult = OAuthStartResult & { provider: "facebook" };
-
-const normalizePhone = (value: string): string => {
-  const trimmed = value.trim();
-  if (trimmed.startsWith("+")) {
-    return `+${trimmed.slice(1).replace(/\D/g, "")}`;
-  }
-  return trimmed.replace(/\D/g, "");
-};
-
-const phoneLoginCandidates = (value: string): string[] => {
-  const normalized = normalizePhone(value);
-  const withoutPlus = normalized.startsWith("+") ? normalized.slice(1) : normalized;
-  const candidates = new Set<string>([value.trim(), normalized]);
-
-  if (withoutPlus.startsWith("84")) {
-    candidates.add(`+${withoutPlus}`);
-  }
-
-  if (withoutPlus.startsWith("0") && withoutPlus.length >= 10) {
-    candidates.add(`+84${withoutPlus.slice(1)}`);
-  }
-
-  if (!withoutPlus.startsWith("0") && !withoutPlus.startsWith("84") && withoutPlus.length >= 9) {
-    candidates.add(`+84${withoutPlus}`);
-  }
-
-  return Array.from(candidates).filter(Boolean);
-};
-
-const normalizePhoneForSms = (value: string): string => {
-  const normalized = normalizePhone(value);
-  if (normalized.startsWith("+")) return normalized;
-
-  if (normalized.startsWith("84")) {
-    return `+${normalized}`;
-  }
-
-  if (normalized.startsWith("0") && normalized.length >= 10) {
-    return `+84${normalized.slice(1)}`;
-  }
-
-  return `+84${normalized}`;
-};
 
 const slugify = (value: string): string => {
   const slug = value
@@ -456,7 +414,7 @@ const resolveEmailFromIdentifier = async (identifier: string, expectedRole?: Use
   const trimmed = identifier.trim();
   if (trimmed.includes("@")) return trimmed.toLowerCase();
 
-  const candidates = phoneLoginCandidates(trimmed);
+  const candidates = vnPhoneLookupVariants(trimmed);
   const roleEmail = await resolveRoleEmailByPhone(expectedRole, candidates);
   if (roleEmail) return roleEmail.toLowerCase();
 
@@ -479,7 +437,7 @@ const resolveEmailFromIdentifier = async (identifier: string, expectedRole?: Use
 };
 
 const loadProfileByPhone = async (phone: string, expectedRole?: UserRole): Promise<Profile> => {
-  const candidates = phoneLoginCandidates(phone);
+  const candidates = vnPhoneLookupVariants(phone);
   const roleProfile = await loadRoleProfileByPhone(expectedRole, candidates);
   if (roleProfile) return roleProfile;
 

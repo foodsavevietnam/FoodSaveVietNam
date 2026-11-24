@@ -5,7 +5,7 @@ import { requireRoles } from "../middlewares/authMiddleware";
 import { validateRequest } from "../middlewares/validateRequest";
 import { asyncHandler } from "../utils/asyncHandler";
 import { uuidParamSchema } from "../schemas/commonSchemas";
-import { voucherBodySchema } from "./adminRoutes";
+import { voucherBodySchema } from "../schemas/voucherSchemas";
 
 const productImageUploadBodySchema = z.object({
   content_type: z.enum(["image/jpeg", "image/png", "image/webp"])

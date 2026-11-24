@@ -2461,7 +2461,7 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
       if (!doc || typeof doc !== "object") return;
 
       const existingUrl = charityDocumentPublicUrl(doc);
-      const file = doc.rawFile || doc.file || null;
+      let file = doc.rawFile || doc.file || null;
       if (!file) {
         if (existingUrl) {
           doc.url = existingUrl;
@@ -2469,6 +2469,10 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
           doc.preview = existingUrl;
         }
         return;
+      }
+
+      if (window.FoodSaveImageCompress && typeof window.FoodSaveImageCompress.compressImage === "function") {
+        file = await window.FoodSaveImageCompress.compressImage(file);
       }
 
       const path = charityStoragePath(userId, field, file);
@@ -2777,24 +2781,8 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
     }
   }
 
-  async function saveCharityOwnerProfile(supabaseClient, user, profilePayload, metadata) {
-    const state = charityState();
-    const phone = profilePayload.phone === "Chưa cập nhật" ? null : profilePayload.phone;
-    const { error } = await supabaseClient
-      .from("profiles")
-      .upsert({
-        id: user.id,
-        role: "charity",
-        email: normalizeCharityEmail(user.email || profilePayload.email),
-        full_name: state.rep?.name || profilePayload.name,
-        phone,
-        status: "pending",
-        metadata
-      }, { onConflict: "id" });
-
-    if (error) throw error;
-  }
-
+  // Retained solely for unit-test backward compatibility (tests/charity-onboarding.test.mjs);
+  // runtime charity onboarding submits through POST /api/v1/profile/onboarding/charity.
   async function saveCharityOrganizationProfile(supabaseClient, charityProfilePayload) {
     const { data: existingRows, error: findError } = await supabaseClient
       .from("charity_profiles")
@@ -2889,14 +2877,37 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
       await ensureCharityDocumentDataUrls(supabaseClient, authUser.id, state);
       const profilePayload = buildCharityRegistrationPayload(authUser.id);
       const metadata = buildCharityProfileMetadata(profilePayload);
-      const charityProfilePayload = {
-        ...profilePayload,
-        metadata
-      };
-
-      await saveCharityOwnerProfile(supabaseClient, authUser, profilePayload, metadata);
-      const charityProfile = await saveCharityOrganizationProfile(supabaseClient, charityProfilePayload);
       const { data: sessionData } = await supabaseClient.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) {
+        throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng xác minh lại OTP.");
+      }
+
+      const onboardingResult = await request("/profile/onboarding/charity", {
+        method: "POST",
+        token: accessToken,
+        body: {
+          name: profilePayload.name,
+          slug: profilePayload.slug,
+          full_name: state.rep?.name || profilePayload.name,
+          email: normalizeCharityEmail(authUser.email || profilePayload.email) || "",
+          phone: profilePayload.phone === "Chưa cập nhật" ? "" : profilePayload.phone,
+          avatar_url: profilePayload.avatar_url || "",
+          address: profilePayload.address,
+          district: profilePayload.district || "",
+          city: profilePayload.city || "TP.HCM",
+          latitude: profilePayload.latitude,
+          longitude: profilePayload.longitude,
+          service_radius_km: profilePayload.service_radius_km,
+          representative_name: state.rep?.name || "",
+          description: state.org?.description || "",
+          beneficiaries_count: profilePayload.beneficiaries_count,
+          metadata
+        }
+      });
+
+      const charityProfile = onboardingResult?.charity_profile || onboardingResult;
+      const savedProfile = onboardingResult?.profile || null;
 
       state.submitted = true;
       state.submittedProfile = charityProfile;
@@ -2911,7 +2922,7 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
             email: profilePayload.email,
             phone: profilePayload.phone,
             full_name: state.rep?.name || profilePayload.name,
-            status: "pending"
+            status: savedProfile?.status || "pending"
           },
           context: { charity: charityProfile }
         }, "charity");
@@ -3924,11 +3935,15 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
 
     await Promise.all(PARTNER_DOCUMENT_FIELDS.map(async (field) => {
       const upload = uploads[field] || {};
-      const file = upload.rawFile;
+      let file = upload.rawFile;
       if (!file) {
         const existingUrl = partnerStoredAssetUrl(upload.url);
         if (existingUrl) uploadedUrls[field] = existingUrl;
         return;
+      }
+
+      if (window.FoodSaveImageCompress && typeof window.FoodSaveImageCompress.compressImage === "function") {
+        file = await window.FoodSaveImageCompress.compressImage(file);
       }
 
       const path = partnerStoragePath(userId, field, file);
@@ -4031,16 +4046,6 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
     return error?.message || "Không thể gửi hồ sơ lên Supabase.";
   }
 
-  function partnerOwnerProfileCompatiblePayload(payload) {
-    const allowed = ["id", "role", "full_name", "phone", "avatar_url", "status", "metadata"];
-    return Object.fromEntries(allowed.filter((key) => Object.prototype.hasOwnProperty.call(payload, key)).map((key) => [key, payload[key]]));
-  }
-
-  function partnerProfileCompatiblePayload(payload) {
-    const allowed = ["profile_id", "email", "phone", "representative_name", "business_type", "metadata"];
-    return Object.fromEntries(allowed.filter((key) => Object.prototype.hasOwnProperty.call(payload, key)).map((key) => [key, payload[key]]));
-  }
-
   function buildPartnerRegistrationPayloads(userId, uploadedUrls = {}) {
     const state = ensurePartnerRegistrationDefaults();
     const account = state.account || {};
@@ -4064,7 +4069,6 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
     };
     const submittedAt = new Date().toISOString();
     const metadata = {
-      onboarding_status: "pending",
       verified_email: verifiedEmail || email,
       representative: {
         name: account.representative || "",
@@ -4098,44 +4102,32 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
       submitted_at: submittedAt
     };
 
-    const storePayload = compactPartnerPayload({
-      owner_id: userId,
-      name: storeName || "Cửa hàng đối tác", // Đảm bảo luôn có tên, không bị rỗng (Null)
-      slug: partnerSlug(storeName, userId) + '-' + Date.now(), // Gắn thêm thời gian để 100% không bao giờ trùng lặp slug
-      description: profile.description || "Cửa hàng đối tác MIO",
-      hashtags: profile.hashtags || [],
-      public_hotline: profile.hotline || phone,
-      legal_name: profile.legalName || storeName,
-      tax_code: profile.taxCode || "",
-      address: addressInfo.address || "Chưa cập nhật địa chỉ", // Tránh lỗi Null address
-      district: addressInfo.district,
-      city: addressInfo.city || "TP.HCM",
-      latitude: addressInfo.latitude,
-      longitude: addressInfo.longitude,
-      logo_url: documents.logo?.url || "",
-      cover_url: documents.cover?.url || "",
-      service_tier: "Starter",
-      is_verified: false,
-      is_open: true,
-      opening_hours: partnerOpeningHoursText(schedule),
-      // Giờ mở cửa dạng máy đọc được: backend dùng để tính mốc đến trước (hết hạn hoặc đóng cửa)
-      opening_schedule: schedule,
-      charity_transfer_enabled: automation.charityTransfer,
-      status: "pending",
-      onboarding_status: "pending"
-    });
-
-    const partnerProfilePayload = compactPartnerPayload({
-      profile_id: userId,
+    const onboardingBody = compactPartnerPayload({
+      full_name: account.representative || storeName,
       email,
       phone,
       representative_name: account.representative || "",
       representative_title: profile.adminTitle || "",
       cccd_number: account.cccdNumber || "",
+      store_name: storeName || "Cửa hàng đối tác",
+      slug: partnerSlug(storeName, userId) + "-" + Date.now(),
+      description: profile.description || "Cửa hàng đối tác MIO",
+      hashtags: profile.hashtags || [],
+      logo_url: documents.logo?.url || "",
+      cover_url: documents.cover?.url || "",
+      address: addressInfo.address || "Chưa cập nhật địa chỉ",
+      district: addressInfo.district,
+      city: addressInfo.city || "TP.HCM",
+      latitude: addressInfo.latitude,
+      longitude: addressInfo.longitude,
+      business_type: profile.businessType || "other",
+      opening_hours: partnerOpeningHoursText(schedule),
+      opening_schedule: schedule,
+      charity_transfer_enabled: automation.charityTransfer,
+      service_tier: "Starter",
       legal_name: profile.legalName || storeName,
       tax_code: profile.taxCode || "",
       business_license_number: profile.businessLicenseNumber || "",
-      business_type: profile.businessType || "other",
       public_hotline: profile.hotline || phone,
       admin_email: profile.adminEmail || email,
       admin_phone: profile.adminPhone || phone,
@@ -4143,61 +4135,9 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
       bank_account_number: maskedAccountNumber,
       bank_account_holder: finance.accountHolder || "",
       documents,
-      opening_schedule: schedule,
       automation,
-      onboarding_status: "pending",
       terms_accepted_at: submittedAt,
       metadata
-    });
-
-    const partnersPayload = compactPartnerPayload({
-      owner_id: userId,
-      auth_user_id: userId,
-      profile_id: userId,
-      store_name: storeName,
-      name: storeName,
-      legal_name: profile.legalName || storeName,
-      email,
-      phone,
-      representative_name: account.representative || "",
-      cccd_number: account.cccdNumber || "",
-      tax_code: profile.taxCode || "",
-      mst: profile.taxCode || "",
-      business_type: profile.businessType || "other",
-      address: addressInfo.address,
-      district: addressInfo.district,
-      city: addressInfo.city || "TP.HCM",
-      bank_name: finance.bankName || "",
-      bank_account_number: maskedAccountNumber,
-      bank_account_holder: finance.accountHolder || "",
-      documents,
-      opening_schedule: schedule,
-      automation,
-      status: "pending",
-      onboarding_status: "pending",
-      metadata
-    });
-
-    const partnersLeanPayload = compactPartnerPayload({
-      store_name: storeName,
-      email,
-      phone,
-      representative_name: account.representative || "",
-      cccd_number: account.cccdNumber || "",
-      tax_code: profile.taxCode || "",
-      address: addressInfo.address,
-      status: "pending"
-    });
-
-    const partnersMstPayload = compactPartnerPayload({
-      store_name: storeName,
-      email,
-      phone,
-      representative_name: account.representative || "",
-      cccd_number: account.cccdNumber || "",
-      mst: profile.taxCode || "",
-      address: addressInfo.address,
-      status: "pending"
     });
 
     return {
@@ -4205,11 +4145,7 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
       phone,
       storeName,
       metadata,
-      storePayload,
-      partnerProfilePayload,
-      partnersPayload,
-      partnersLeanPayload,
-      partnersMstPayload
+      onboardingBody
     };
   }
 
@@ -4233,151 +4169,6 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
     } catch (error) {
       console.warn("[MIO] Chưa lưu được tài khoản nhận tiền (sẽ thêm lại trong mục Ví):", error && error.message);
     }
-  }
-
-  async function insertPartnerRow(supabaseClient, payloads) {
-    const attempts = [payloads.partnersPayload, payloads.partnersLeanPayload, payloads.partnersMstPayload];
-    let lastError = null;
-    for (const payload of attempts) {
-      const { data, error } = await supabaseClient
-        .from("partners")
-        .insert(payload)
-        .select("*")
-        .single();
-      if (!error) return { table: "partners", data };
-      lastError = error;
-      logPartnerSupabaseError("partners insert failed", error, payload);
-      if (!partnerSupabaseSchemaError(error)) break;
-    }
-    return { table: "partners", error: lastError };
-  }
-
-  async function savePartnerOwnerProfile(supabaseClient, user, payloads) {
-    const payload = {
-      id: user.id,
-      role: "partner",
-      email: normalizePartnerEmail(user.email || payloads.email),
-      full_name: payloads.metadata.representative.name || payloads.storeName,
-      phone: payloads.phone || null,
-      status: "pending",
-      metadata: {
-        role: "partner",
-        store_name: payloads.storeName,
-        business_type: payloads.metadata.store.business_type,
-        tax_code: payloads.metadata.store.tax_code,
-        cccd_number: payloads.metadata.representative.cccd_number,
-        onboarding_status: "pending",
-        partner_registration: payloads.metadata
-      },
-      terms_accepted_at: payloads.metadata.submitted_at
-    };
-    const { error } = await supabaseClient
-      .from("profiles")
-      .upsert(payload, { onConflict: "id" });
-
-    if (!error) return;
-
-    logPartnerSupabaseError("profiles upsert failed", error, payload);
-    if (!partnerSupabaseSchemaError(error)) throw error;
-
-    const compatiblePayload = partnerOwnerProfileCompatiblePayload(payload);
-    const { error: retryError } = await supabaseClient
-      .from("profiles")
-      .upsert(compatiblePayload, { onConflict: "id" });
-
-    if (retryError) {
-      logPartnerSupabaseError("profiles compatible upsert failed", retryError, compatiblePayload);
-      throw retryError;
-    }
-  }
-
-  function partnerStoreCompatiblePayload(payload) {
-    const allowed = [
-      "owner_id",
-      "name",
-      "slug",
-      "address",
-      "district",
-      "city",
-      "latitude",
-      "longitude",
-      "service_tier",
-      "is_verified",
-      "is_open",
-      "opening_hours",
-      "opening_schedule",
-      "charity_transfer_enabled",
-      "status"
-    ];
-    return Object.fromEntries(allowed.filter((key) => Object.prototype.hasOwnProperty.call(payload, key)).map((key) => [key, payload[key]]));
-  }
-
-  async function writePartnerStoreRecord(supabaseClient, storeId, payload) {
-    const query = storeId
-      ? supabaseClient.from("stores").update(payload).eq("id", storeId)
-      : supabaseClient.from("stores").insert(payload);
-    const { data, error } = await query.select("*").single();
-    if (!error) return data;
-    logPartnerSupabaseError(storeId ? "stores update failed" : "stores insert failed", error, payload);
-    if (!partnerSupabaseSchemaError(error)) throw error;
-
-    const compatiblePayload = partnerStoreCompatiblePayload(payload);
-    const retryQuery = storeId
-      ? supabaseClient.from("stores").update(compatiblePayload).eq("id", storeId)
-      : supabaseClient.from("stores").insert(compatiblePayload);
-    const { data: retryData, error: retryError } = await retryQuery.select("*").single();
-    if (retryError) {
-      logPartnerSupabaseError(storeId ? "stores compatible update failed" : "stores compatible insert failed", retryError, compatiblePayload);
-      throw retryError;
-    }
-    return retryData;
-  }
-
-  async function savePartnerStore(supabaseClient, user, payloads) {
-    const { data: existingStore, error: findError } = await supabaseClient
-      .from("stores")
-      .select("id")
-      .eq("owner_id", user.id)
-      .limit(1)
-      .maybeSingle();
-
-    if (findError && findError.code !== "PGRST116") throw findError;
-
-    if (existingStore?.id) {
-      return writePartnerStoreRecord(supabaseClient, existingStore.id, payloads.storePayload);
-    }
-
-    return writePartnerStoreRecord(supabaseClient, "", payloads.storePayload);
-  }
-
-  async function savePartnerProfileDetails(supabaseClient, store, payloads) {
-    const payload = {
-      ...payloads.partnerProfilePayload,
-      store_id: store?.id || null
-    };
-    const { data, error } = await supabaseClient
-      .from("partner_profiles")
-      .upsert(payload, { onConflict: "profile_id" })
-      .select("*")
-      .single();
-
-    if (!error && data) return data;
-
-    if (error) logPartnerSupabaseError("partner_profiles upsert failed", error, payload);
-    if (error && !partnerSupabaseSchemaError(error)) throw error;
-
-    const compatiblePayload = partnerProfileCompatiblePayload(payload);
-    const { data: retryData, error: retryError } = await supabaseClient
-      .from("partner_profiles")
-      .upsert(compatiblePayload, { onConflict: "profile_id" })
-      .select("*")
-      .single();
-
-    if (retryError || !retryData) {
-      logPartnerSupabaseError("partner_profiles compatible upsert failed", retryError || new Error("Supabase không trả về partner_profiles row."), compatiblePayload);
-      throw retryError || new Error("Supabase không trả về partner_profiles row.");
-    }
-    return retryData;
   }
 
   async function savePartnerRegistrationToSupabase() {
@@ -4414,26 +4205,25 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
     state.authEmail = authUser.email || userEmail || expectedEmail;
     const uploadedUrls = await uploadPartnerFilesToStorage(supabaseClient, authUser.id, state);
     const payloads = buildPartnerRegistrationPayloads(authUser.id, uploadedUrls);
-    await savePartnerOwnerProfile(supabaseClient, authUser, payloads);
-    let partnerProfile = await savePartnerProfileDetails(supabaseClient, null, payloads);
-    if (!partnerProfile) throw new Error("Supabase chưa lưu được partner_profiles.");
-
-    let store = null;
-    try {
-      store = await savePartnerStore(supabaseClient, authUser, payloads);
-      if (store?.id) {
-        partnerProfile = await savePartnerProfileDetails(supabaseClient, store, payloads);
-      }
-    } catch (error) {
-      logPartnerSupabaseError("stores save skipped after partner_profiles success", error, payloads.storePayload);
+    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) {
+      throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng xác minh lại OTP.");
     }
 
-    // Bảng "partners" không có trong database hiện tại (luôn 404). Dữ liệu đã nằm ở partner_profiles và stores.
-    const partnersRow = null;
-    const { data: sessionData } = await supabaseClient.auth.getSession();
+    const onboardingResult = await request("/profile/onboarding/partner", {
+      method: "POST",
+      token: accessToken,
+      body: payloads.onboardingBody
+    });
+
+    const store = onboardingResult?.store || null;
+    const partnerProfile = onboardingResult?.partner_profile || null;
+    const savedProfile = onboardingResult?.profile || null;
+    if (!partnerProfile) throw new Error("Backend chưa trả về hồ sơ đối tác.");
 
     if (sessionData?.session && store?.id) {
-      await sendPayoutAccountToBackend(state.finance, sessionData.session.access_token);
+      await sendPayoutAccountToBackend(state.finance, accessToken);
     }
     if (state.finance) state.finance.accountNumber = ""; // không giữ số đầy đủ trong bộ nhớ sau khi gửi
 
@@ -4445,13 +4235,13 @@ ${["OCR giấy phép kinh doanh", "Xác minh vị trí GPS", "Kiểm tra tài kh
           id: authUser.id,
           role: "partner",
           email: payloads.email,
-          status: "pending"
+          status: savedProfile?.status || "pending"
         }
       }, "partner");
       // PARTNER SECTION END
     }
 
-    return { partnersRow, store, partnerProfile };
+    return { store, partnerProfile };
   }
 
   async function submitPartnerRegistration(event) {

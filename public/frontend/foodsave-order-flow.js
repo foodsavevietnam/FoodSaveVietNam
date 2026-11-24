@@ -600,6 +600,9 @@
       for (var i = 0; i < files.length; i += 1) {
         var file = files[i];
         if (["image/jpeg", "image/png", "image/webp"].indexOf(file.type) < 0) { say("Chỉ nhận ảnh JPG, PNG hoặc WEBP", "warn"); continue; }
+        if (window.FoodSaveImageCompress && typeof window.FoodSaveImageCompress.compressImage === "function") {
+          file = await window.FoodSaveImageCompress.compressImage(file);
+        }
         if (file.size > 5 * 1024 * 1024) { say("Ảnh quá 5MB: " + file.name, "warn"); continue; }
         var up = await api("/orders/complaints/upload-url", { method: "POST", body: { content_type: file.type } });
         var result = await client.storage.from("partner-assets").uploadToSignedUrl(up.path, up.token, file, { contentType: file.type });

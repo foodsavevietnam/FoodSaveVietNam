@@ -103,6 +103,7 @@ export const FRONTEND_FILES = Object.freeze([
   'frontend/foodsave-cookie-consent.js',
   'frontend/foodsave-cookie-consent.css',
   'frontend/foodsave-auth-client.js',
+  'frontend/foodsave-image-compress.js',
   'frontend/mio-chatbot.js',
   'frontend/mio-chatbot.css',
   'admin/styles/admin.css',

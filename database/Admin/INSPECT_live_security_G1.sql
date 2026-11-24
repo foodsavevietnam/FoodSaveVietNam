@@ -63,10 +63,10 @@ SELECT
       AND t.tgenabled <> 'D'
       AND NOT t.tgisinternal
   ) AS auth_users_trigger_active,
-  (pg_get_functiondef(p.oid) ~* '''customer''\s*,\s*''partner''\s*,\s*''charity''\s*,\s*''admin''') AS still_allows_admin_from_metadata,
-  (pg_get_functiondef(p.oid) ILIKE '%account_type%' AND pg_get_functiondef(p.oid) ILIKE '%volunteer%') AS has_volunteer_otp_bypass,
-  (pg_get_functiondef(p.oid) ~* 'on\s+conflict\s*\(\s*id\s*\)\s*do\s+update[\s\S]*\brole\s*=\s*excluded\.role') AS overwrites_role_on_conflict,
-  (pg_get_functiondef(p.oid) ILIKE '%md5(random()%') AS uses_random_md5_charity_slug,
+  (regexp_replace(pg_get_functiondef(p.oid), '--[^\n]*', '', 'g') ~* '''customer''\s*,\s*''partner''\s*,\s*''charity''\s*,\s*''admin''') AS still_allows_admin_from_metadata,
+  (regexp_replace(pg_get_functiondef(p.oid), '--[^\n]*', '', 'g') ILIKE '%account_type%' AND regexp_replace(pg_get_functiondef(p.oid), '--[^\n]*', '', 'g') ILIKE '%volunteer%') AS has_volunteer_otp_bypass,
+  (regexp_replace(pg_get_functiondef(p.oid), '--[^\n]*', '', 'g') ~* 'on\s+conflict\s*\(\s*id\s*\)\s*do\s+update[\s\S]*\brole\s*=\s*excluded\.role') AS overwrites_role_on_conflict,
+  (regexp_replace(pg_get_functiondef(p.oid), '--[^\n]*', '', 'g') ILIKE '%md5(random()%') AS uses_random_md5_charity_slug,
   pg_get_functiondef(p.oid) AS function_definition
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -238,10 +238,10 @@ WITH checks AS (
     '(b) Hàm handle_new_user() không cấp admin & không ghi đè role',
     CASE
       WHEN to_regprocedure('public.handle_new_user()') IS NULL THEN 'THIẾU HÀM handle_new_user()'
-      WHEN pg_get_functiondef(to_regprocedure('public.handle_new_user()')) ~* '''customer''\s*,\s*''partner''\s*,\s*''charity''\s*,\s*''admin'''
+      WHEN regexp_replace(pg_get_functiondef(to_regprocedure('public.handle_new_user()')), '--[^\n]*', '', 'g') ~* '''customer''\s*,\s*''partner''\s*,\s*''charity''\s*,\s*''admin'''
         THEN 'NGUY HIỂM KHẨN CẤP (CÒN CHO ĐĂNG KÝ ADMIN QUA METADATA!)'
-      WHEN pg_get_functiondef(to_regprocedure('public.handle_new_user()')) ~* 'on\s+conflict\s*\(\s*id\s*\)\s*do\s+update[\s\S]*\brole\s*=\s*excluded\.role'
-        OR pg_get_functiondef(to_regprocedure('public.handle_new_user()')) ILIKE '%md5(random()%'
+      WHEN regexp_replace(pg_get_functiondef(to_regprocedure('public.handle_new_user()')), '--[^\n]*', '', 'g') ~* 'on\s+conflict\s*\(\s*id\s*\)\s*do\s+update[\s\S]*\brole\s*=\s*excluded\.role'
+        OR regexp_replace(pg_get_functiondef(to_regprocedure('public.handle_new_user()')), '--[^\n]*', '', 'g') ILIKE '%md5(random()%'
         THEN 'ĐÃ CHẶN ADMIN (014), CẦN CHẠY 039 ĐỂ GỘP CỘT 008 + TNV + SLUG XÁC ĐỊNH + BỎ GHI ĐÈ ROLE'
       ELSE 'ĐẠT (BẢN 039 ĐẦY ĐỦ)'
     END

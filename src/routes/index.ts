@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { adminRoutes } from "./adminRoutes";
 import { activityRoutes } from "./activityRoutes";
+import { appRoutes } from "./appRoutes";
 import { authMiddleware } from "../middlewares/authMiddleware";
 import { authRoutes } from "./authRoutes";
 import { cartRoutes } from "./cartRoutes";
@@ -27,6 +28,7 @@ export const apiRoutes = Router();
 
 apiRoutes.use("/health", healthRoutes);
 apiRoutes.use("/activity", activityRoutes);
+apiRoutes.use("/app", appRoutes);   // cấu hình công khai cho app mobile (force-update, bảo trì)
 apiRoutes.use("/auth", authRoutes);
 apiRoutes.use("/catalog", catalogRoutes);
 apiRoutes.use("/support", supportRoutes);

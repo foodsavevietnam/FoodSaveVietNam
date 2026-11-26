@@ -23,6 +23,8 @@ const optionalLogFormat = z.preprocess(
   z.enum(["json", "text"]).optional()
 );
 
+const semverString = z.string().trim().regex(/^\d{1,9}\.\d{1,9}\.\d{1,9}$/, "phải có dạng x.y.z");
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
@@ -136,7 +138,12 @@ const envSchema = z.object({
     .transform((value) => value === "true"),
   SUPABASE_JWT_SECRET: optionalNonEmptyString,
   // Bucket lưu ảnh minh chứng khiếu nại (mặc định partner-assets; có thể chuyển sang complaint-evidence sau khi chạy SQL 043b)
-  COMPLAINT_STORAGE_BUCKET: z.string().trim().min(1).default("partner-assets")
+  COMPLAINT_STORAGE_BUCKET: z.string().trim().min(1).default("partner-assets"),
+  // App mobile (force-update): phiên bản tối thiểu theo nền tảng, phiên bản mới nhất, chế độ bảo trì
+  APP_MIN_VERSION_IOS: semverString.default("1.0.0"),
+  APP_MIN_VERSION_ANDROID: semverString.default("1.0.0"),
+  APP_LATEST_VERSION: semverString.default("1.0.0"),
+  APP_MAINTENANCE_MODE: z.enum(["true", "false"]).default("false").transform((value) => value === "true")
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

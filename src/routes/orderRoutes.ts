@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { orderController } from "../controllers/orderController";
 import { requireRoles } from "../middlewares/authMiddleware";
+import { idempotency } from "../middlewares/idempotency";
 import { validateRequest } from "../middlewares/validateRequest";
 import { uuidParamSchema } from "../schemas/commonSchemas";
 import {
@@ -24,13 +25,13 @@ import { asyncHandler } from "../utils/asyncHandler";
 export const orderRoutes = Router();
 
 orderRoutes.get("/", requireRoles("customer", "partner", "admin"), validateRequest({ query: orderListQuerySchema }), asyncHandler(orderController.listOrders));
-orderRoutes.post("/", requireRoles("customer", "admin"), validateRequest({ body: createOrderBodySchema }), asyncHandler(orderController.createOrder));
+orderRoutes.post("/", requireRoles("customer", "admin"), validateRequest({ body: createOrderBodySchema }), idempotency("POST /orders"), asyncHandler(orderController.createOrder));
 orderRoutes.post("/payments/momo", requireRoles("customer", "admin"), validateRequest({ body: createMomoPaymentBodySchema }), asyncHandler(orderController.createMomoPayment));
 orderRoutes.post("/payments/momo/webhook/mock", requireRoles("admin"), validateRequest({ body: momoWebhookMockBodySchema }), asyncHandler(orderController.mockMomoWebhook));
 orderRoutes.get("/complaints/list", requireRoles("customer", "partner", "admin"), validateRequest({ query: complaintListQuerySchema }), asyncHandler(orderController.listComplaints));
 orderRoutes.post("/complaints/upload-url", requireRoles("customer", "partner", "admin"), validateRequest({ body: complaintUploadBodySchema }), asyncHandler(orderController.complaintUploadUrl));
 orderRoutes.post("/complaints/:id/respond", requireRoles("partner"), validateRequest({ params: uuidParamSchema, body: respondComplaintBodySchema }), asyncHandler(orderController.respondComplaint));
-orderRoutes.post("/complaints", requireRoles("customer", "admin"), validateRequest({ body: createComplaintBodySchema }), asyncHandler(orderController.createComplaint));
+orderRoutes.post("/complaints", requireRoles("customer", "admin"), validateRequest({ body: createComplaintBodySchema }), idempotency("POST /orders/complaints"), asyncHandler(orderController.createComplaint));
 orderRoutes.patch("/complaints/:id", requireRoles("partner", "admin"), validateRequest({ params: uuidParamSchema, body: updateComplaintBodySchema }), asyncHandler(orderController.updateComplaint));
 orderRoutes.get("/chat/unread", requireRoles("customer", "partner"), asyncHandler(orderController.unreadMessages));
 orderRoutes.get("/:id/cancel-preview", requireRoles("customer"), validateRequest({ params: uuidParamSchema }), asyncHandler(orderController.previewCancel));

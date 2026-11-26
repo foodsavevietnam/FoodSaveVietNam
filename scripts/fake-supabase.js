@@ -11,7 +11,7 @@ const uuid = () => {
 const SYSTEM_WALLETS = [["w-external", "external"], ["w-escrow", "escrow"], ["w-platform", "platform_revenue"], ["w-charity", "charity_pool"]];
 
 class FakeDb {
-  constructor() { this.tables = {}; this._chain = Promise.resolve(); this.unique = { payment_events: ["provider", "provider_txn_id"] }; this.failInsert = {}; }
+  constructor() { this.tables = {}; this._chain = Promise.resolve(); this.unique = { payment_events: ["provider", "provider_txn_id"], idempotency_keys: ["owner_id", "scope", "idem_key"] }; this.failInsert = {}; this.missingTables = {}; }
   /** Mô phỏng khóa hàng của Postgres: mỗi "giao dịch" rpc chạy lần lượt, không xen kẽ */
   lock(fn) { const run = this._chain.then(fn, fn); this._chain = run.catch(() => {}); return run; }
   seedSystemWallets() { this.seed("wallets", SYSTEM_WALLETS.map(([id, owner_type]) => ({ id, owner_type, store_id: null, balance_cents: 0 }))); }
@@ -246,6 +246,8 @@ class Query {
   run() {
     const table = this.db.table(this.name);
     const test = (r) => this.filters.every((f) => f(r));
+    // Mô phỏng bảng chưa được tạo (SQL chưa chạy): PostgREST trả PGRST205
+    if (this.db.missingTables[this.name]) return { data: null, error: { code: "PGRST205", message: "Could not find the table 'public." + this.name + "' in the schema cache" }, count: null };
     if (this.op === "insert") {
       if (this.db.failInsert[this.name]) return { data: null, error: { code: "XX000", message: "simulated insert failure" }, count: null };
       const uniq = this.db.unique[this.name];

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { partnerController } from "../controllers/partnerController";
 import { requireRoles } from "../middlewares/authMiddleware";
+import { idempotency } from "../middlewares/idempotency";
 import { validateRequest } from "../middlewares/validateRequest";
 import { asyncHandler } from "../utils/asyncHandler";
 import { uuidParamSchema } from "../schemas/commonSchemas";
@@ -23,7 +24,7 @@ const updateProfileBodySchema = z.object({
 }).strict().refine((body) => Object.keys(body).length > 0, { message: "Không có thông tin nào để cập nhật" });
 
 // Lệnh rút chỉ gửi số tiền: tài khoản nhận là tài khoản đã được admin xác minh của cửa hàng
-const createWithdrawalBodySchema = z.object({
+export const createWithdrawalBodySchema = z.object({
   amount_cents: z.number().int().min(50000).max(1_000_000_000)
 }).strict();
 
@@ -51,4 +52,4 @@ partnerRoutes.post("/vouchers", requireRoles("partner"), validateRequest({ body:
 partnerRoutes.patch("/vouchers/:id", requireRoles("partner"), validateRequest({ params: uuidParamSchema, body: z.object({ is_active: z.boolean() }).strict() }), asyncHandler(partnerController.toggleVoucher));
 partnerRoutes.get("/wallet", requireRoles("partner"), asyncHandler(partnerController.getWallet));
 partnerRoutes.get("/withdrawals", requireRoles("partner"), asyncHandler(partnerController.listWithdrawals));
-partnerRoutes.post("/withdrawals", requireRoles("partner"), validateRequest({ body: createWithdrawalBodySchema }), asyncHandler(partnerController.createWithdrawal));
+partnerRoutes.post("/withdrawals", requireRoles("partner"), validateRequest({ body: createWithdrawalBodySchema }), idempotency("POST /partner/withdrawals"), asyncHandler(partnerController.createWithdrawal));

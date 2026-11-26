@@ -43,7 +43,7 @@ app.use(cors({
     "X-Store-Id",
     "Idempotency-Key"
   ],
-  exposedHeaders: ["X-Request-Id"]
+  exposedHeaders: ["X-Request-Id", "Idempotent-Replayed"]
 }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false, limit: "1mb" }));

@@ -78,6 +78,7 @@ export default function RootLayout(): React.JSX.Element {
               <Stack.Screen name="index" options={{ headerShown: false }} />
               <Stack.Screen name="(buyer)" options={{ headerShown: false }} />
               <Stack.Screen name="(volunteer)" options={{ headerShown: false }} />
+              <Stack.Screen name="(partner)" options={{ headerShown: false }} />
               <Stack.Screen name="(auth)/login" options={{ title: "Đăng nhập MIO" }} />
               <Stack.Screen name="(auth)/register" options={{ title: "Tạo tài khoản MIO" }} />
               <Stack.Screen name="account/delete" options={{ title: "Xóa tài khoản" }} />

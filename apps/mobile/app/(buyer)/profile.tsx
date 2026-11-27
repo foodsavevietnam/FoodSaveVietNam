@@ -643,17 +643,12 @@ export default function BuyerProfileScreen(props?: BuyerProfileScreenProps) {
               <Text style={styles.roleBtnTag}>Mở ngay →</Text>
             </Pressable>
             <Pressable
-              style={styles.roleBtn}
-              onPress={() =>
-                Alert.alert(
-                  "Chế độ Đối tác cửa hàng (APP-6)",
-                  "Không gian quản lý đơn hàng, quét QR bàn giao và đăng món cho Đối tác sẽ mở ở bản cập nhật APP-6."
-                )
-              }
+              style={[styles.roleBtn, styles.roleBtnActive]}
+              onPress={() => router.push("/(partner)")}
               accessibilityRole="button"
             >
-              <Text style={styles.roleBtnTitle}>Đối tác cửa hàng</Text>
-              <Text style={styles.roleBtnTag}>APP-6</Text>
+              <Text style={styles.roleBtnTitle}>Chế độ Cửa hàng (MIO Partner)</Text>
+              <Text style={styles.roleBtnTag}>Mở ngay →</Text>
             </Pressable>
           </View>
         </View>

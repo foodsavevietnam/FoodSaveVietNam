@@ -127,11 +127,18 @@ export async function persistSession(session: AuthSessionTokens): Promise<void> 
   ]);
 }
 
+const DEVICE_SCOPED_SESSION_KEYS = [
+  "mio_push_device_token_v1",
+  "mio_partner_push_device_token_v1",
+  "mio_partner_withdraw_idem_v1"
+] as const;
+
 export async function clearStoredSession(): Promise<void> {
   await Promise.all([
     secureStorage.deleteItem(STORAGE_KEYS.ACCESS_TOKEN),
     secureStorage.deleteItem(STORAGE_KEYS.REFRESH_TOKEN),
-    secureStorage.deleteItem(STORAGE_KEYS.USER_PROFILE)
+    secureStorage.deleteItem(STORAGE_KEYS.USER_PROFILE),
+    ...DEVICE_SCOPED_SESSION_KEYS.map((k) => secureStorage.deleteItem(k))
   ]);
 }
 
@@ -372,6 +379,24 @@ export async function logout(): Promise<void> {
   try {
     const token = await secureStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
     if (token) {
+      // Hủy đăng ký token push của tài khoản hiện tại (người mua & đối tác) trước khi đăng xuất
+      // để tránh rò rỉ thông báo đơn mới cho tài khoản kế tiếp trên thiết bị dùng chung tại quầy.
+      const pushTokens = await Promise.all([
+        secureStorage.getItem("mio_push_device_token_v1"),
+        secureStorage.getItem("mio_partner_push_device_token_v1")
+      ]);
+      const uniqueTokens = [...new Set(pushTokens.filter((t): t is string => Boolean(t && t.length >= 16)))];
+      await Promise.all(
+        uniqueTokens.map((deviceToken) =>
+          apiRequest<{ unregistered?: boolean }>("/push/devices", {
+            method: "DELETE",
+            auth: true,
+            skipAutoRefresh: true,
+            body: { token: deviceToken }
+          }).catch(() => undefined)
+        )
+      );
+
       await apiRequest<{ revoked?: boolean }>("/auth/logout", {
         method: "POST",
         auth: true,

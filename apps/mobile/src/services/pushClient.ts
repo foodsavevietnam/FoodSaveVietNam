@@ -192,12 +192,37 @@ function extractUuidFromMomoExtraData(extraData: string | null): string | null {
   }
 }
 
+function resolvePartnerHashFragment(hash: string): string | null {
+  const cleanHash = hash.replace(/^#/, "").trim();
+  if (!cleanHash) {
+    return "/(partner)";
+  }
+
+  const eqIdx = cleanHash.indexOf("=");
+  if (eqIdx === -1) return null;
+
+  const key = cleanHash.slice(0, eqIdx).trim().toLowerCase();
+  const value = cleanHash.slice(eqIdx + 1).trim();
+  if (!isValidUuid(value)) return null;
+
+  if (key === "order") return `/(partner)?orderId=${value}`;
+  if (key === "chat") return `/order/${value}/chat`;
+  if (key === "complaint") return "/(partner)/complaints";
+
+  return null;
+}
+
 function resolveStructuredPath(pathname: string, searchParams: URLSearchParams, hash: string): string | null {
   const normalizedPath = pathname.replace(/\/+$/, "");
 
   // Đường dẫn web-push tương đối hoặc tuyệt đối: /FOODSAVE_APP.html#...
   if (normalizedPath === "/FOODSAVE_APP.html" || normalizedPath === "/FOODSAVE_USER.html") {
     return resolveHashFragment(hash);
+  }
+
+  // Đường dẫn push cho Đối tác: /FOODSAVE_PARTNER.html#order|chat|complaint=<uuid>
+  if (normalizedPath === "/FOODSAVE_PARTNER.html") {
+    return resolvePartnerHashFragment(hash);
   }
 
   const segments = normalizedPath.split("/").filter(Boolean);

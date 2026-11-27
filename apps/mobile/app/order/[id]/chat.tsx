@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useAuth } from "../../../src/context/AuthContext";
 import {
   listOrderMessages,
   markOrderMessagesRead,
@@ -45,6 +46,9 @@ function formatMessageTime(iso: string): string {
 
 export default function OrderChatScreen() {
   const router = useRouter();
+  const { user } = useAuth();
+  const isPartner = user?.role === "partner";
+  const myRole: "customer" | "partner" = isPartner ? "partner" : "customer";
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const orderId = Array.isArray(params.id) ? (params.id[0] ?? "") : (params.id ?? "");
 
@@ -77,7 +81,7 @@ export default function OrderChatScreen() {
         const data = await listOrderMessages(orderId);
         setMessages(data.messages);
         setCanSend(data.can_send);
-        if (data.messages.some((m) => m.sender_role !== "customer" && !m.read_at)) {
+        if (data.messages.some((m) => m.sender_role !== myRole && !m.read_at)) {
           void markOrderMessagesRead(orderId).catch(() => undefined);
         }
       } catch (err) {
@@ -89,7 +93,7 @@ export default function OrderChatScreen() {
         setRefreshing(false);
       }
     },
-    [orderId]
+    [myRole, orderId]
   );
 
   useEffect(() => {
@@ -252,7 +256,7 @@ export default function OrderChatScreen() {
         </View>
       );
     }
-    const isMine = item.sender_role === "customer";
+    const isMine = item.sender_role === myRole;
     return (
       <View style={[styles.messageRow, isMine ? styles.messageRowMine : styles.messageRowOther]}>
         <View style={[styles.bubble, isMine ? styles.bubbleMine : styles.bubbleOther]}>
@@ -275,35 +279,39 @@ export default function OrderChatScreen() {
           <Text style={styles.backText}>← Quay lại</Text>
         </Pressable>
         <View style={styles.headerTitleBox}>
-          <Text style={styles.headerTitle}>Nhắn tin với cửa hàng</Text>
+          <Text style={styles.headerTitle}>
+            {isPartner ? "Nhắn tin với khách hàng" : "Nhắn tin với cửa hàng"}
+          </Text>
           <Text style={styles.headerSubtitle} numberOfLines={1}>
             Đơn #{orderId.slice(0, 8)}
           </Text>
         </View>
       </View>
 
-      {/* Thẻ bật/tắt chia sẻ vị trí ETA */}
-      <View style={styles.etaCard}>
-        <View style={styles.etaTextCol}>
-          <Text style={styles.etaTitle}>Chia sẻ vị trí đang tới lấy hàng (ETA)</Text>
-          <Text style={styles.etaSubtitle}>
-            {etaEnabled
-              ? etaStatusText ?? "Đang chia sẻ ETA cho cửa hàng · tự tắt khi rời màn hình"
-              : "Giúp cửa hàng chuẩn bị món nóng hổi đúng lúc bạn đến"}
-          </Text>
+      {/* Thẻ bật/tắt chia sẻ vị trí ETA (chỉ dành cho vai trò người mua, tránh 403 với đối tác) */}
+      {!isPartner ? (
+        <View style={styles.etaCard}>
+          <View style={styles.etaTextCol}>
+            <Text style={styles.etaTitle}>Chia sẻ vị trí đang tới lấy hàng (ETA)</Text>
+            <Text style={styles.etaSubtitle}>
+              {etaEnabled
+                ? etaStatusText ?? "Đang chia sẻ ETA cho cửa hàng · tự tắt khi rời màn hình"
+                : "Giúp cửa hàng chuẩn bị món nóng hổi đúng lúc bạn đến"}
+            </Text>
+          </View>
+          {etaBusy ? (
+            <ActivityIndicator size="small" color={COLORS.brand} />
+          ) : (
+            <Switch
+              value={etaEnabled}
+              onValueChange={handleToggleEta}
+              disabled={!canSend}
+              trackColor={{ false: COLORS.border, true: COLORS.brandLight }}
+              thumbColor={etaEnabled ? COLORS.brand : COLORS.textSubtle}
+            />
+          )}
         </View>
-        {etaBusy ? (
-          <ActivityIndicator size="small" color={COLORS.brand} />
-        ) : (
-          <Switch
-            value={etaEnabled}
-            onValueChange={handleToggleEta}
-            disabled={!canSend}
-            trackColor={{ false: COLORS.border, true: COLORS.brandLight }}
-            thumbColor={etaEnabled ? COLORS.brand : COLORS.textSubtle}
-          />
-        )}
-      </View>
+      ) : null}
 
       {errorText ? (
         <View style={styles.errorBanner}>

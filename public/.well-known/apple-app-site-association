@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["TEAMID_PLACEHOLDER.vn.mio.app"],
+        "components": [
+          { "/": "/FOODSAVE_APP.html", "comment": "Buyer PWA/App entry" },
+          { "/": "/FOODSAVE_USER.html", "comment": "Buyer web entry" },
+          { "/": "/FOODSAVE_VOLUNTEER.html", "comment": "Volunteer entry" },
+          { "/": "/orders/*", "comment": "Order deep link" },
+          { "/": "/deals/*", "comment": "Deal deep link" },
+          { "/": "/auth/callback", "comment": "OAuth & MoMo return callback" }
+        ]
+      }
+    ]
+  }
+}

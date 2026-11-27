@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Sinh docs/api/openapi.json (OpenAPI 3.1) cho các endpoint app mobile cần trước (APP-1).
+ * Sinh docs/api/openapi.json (OpenAPI 3.1) cho các endpoint app mobile cần trước (APP-1 / APP-3).
  *
  * Nguồn sự thật duy nhất: chính Zod schema đang validate request (đọc từ dist/, cần `npx tsc` trước).
  * Mô tả response chỉ gồm phần envelope chuẩn { success, data | error }; shape `data` của endpoint nào
@@ -34,9 +34,35 @@ const distUrl = (rel) => {
   return pathToFileURL(file).href;
 };
 
+const optionalDistImport = async (rel) => {
+  const file = path.join(ROOT_DIR, "dist", rel);
+  if (!existsSync(file)) return {};
+  return import(pathToFileURL(file).href);
+};
+
 const { createOrderBodySchema, createComplaintBodySchema } = await import(distUrl("schemas/orderSchemas.js"));
 const { mobileDeviceBodySchema, mobileDeviceDeleteSchema } = await import(distUrl("routes/pushRoutes.js"));
 const { createWithdrawalBodySchema } = await import(distUrl("routes/partnerRoutes.js"));
+const { volunteerRefreshBodySchema, volunteerLogoutBodySchema } = await import(distUrl("routes/volunteerRoutes.js"));
+
+const authSchemasMod = await optionalDistImport("schemas/authSchemas.js");
+const accountDeletionMod = await optionalDistImport("services/accountDeletionService.js");
+const profileRoutesMod = await optionalDistImport("routes/profileRoutes.js");
+
+const appleOAuthStartBodySchema = authSchemasMod.appleOAuthStartBodySchema ?? z.object({
+  redirect_to: z.string().trim().url().optional()
+}).strict();
+
+const appleVerifyBodySchema = authSchemasMod.appleVerifyBodySchema ?? authSchemasMod.appleOAuthVerifyBodySchema ?? z.object({
+  identity_token: z.string().trim().min(20).max(8000),
+  nonce: z.string().trim().min(4).max(256).optional(),
+  full_name: z.string().trim().min(1).max(140).optional()
+}).strict();
+
+const deleteAccountBodySchema = accountDeletionMod.deleteAccountBodySchema ?? profileRoutesMod.deleteAccountBodySchema ?? z.object({
+  confirmation: z.literal("DELETE"),
+  reason: z.string().trim().max(500).optional()
+}).strict();
 
 // OpenAPI 3.1 dùng JSON Schema 2020-12; io "input" = dạng client gửi (field có default là tùy chọn).
 const toSchema = (schema) => {
@@ -89,6 +115,9 @@ const spec = {
   servers: [{ url: "/api/v1", description: "Đường dẫn gốc tương đối so với máy chủ API" }],
   tags: [
     { name: "app", description: "Cấu hình công khai cho app mobile" },
+    { name: "auth", description: "Đăng nhập và xác thực phiên" },
+    { name: "profile", description: "Hồ sơ tài khoản và quyền riêng tư" },
+    { name: "volunteer", description: "Phiên làm việc của tình nguyện viên" },
     { name: "push", description: "Đăng ký thiết bị nhận thông báo đẩy" },
     { name: "orders", description: "Đơn hàng và khiếu nại của người mua" },
     { name: "partner", description: "Cửa hàng đối tác" },
@@ -114,12 +143,105 @@ const spec = {
         }
       }
     },
+    "/auth/apple/start": {
+      post: {
+        tags: ["auth"],
+        operationId: "startAppleOAuth",
+        summary: "Bắt đầu đăng nhập bằng Apple (OAuth URL)",
+        description: "Công khai, không cần đăng nhập. Trả URL chuyển hướng Sign in with Apple qua Supabase Auth.",
+        security: [],
+        requestBody: jsonBody("AppleOAuthStartBody"),
+        responses: {
+          "200": response("URL bắt đầu luồng OAuth Apple", ref("DataEnvelope")),
+          "400": errorResponse("Body không phải JSON hợp lệ"),
+          "422": { $ref: "#/components/responses/UnprocessableEntity" }
+        }
+      }
+    },
+    "/auth/apple/verify": {
+      post: {
+        tags: ["auth"],
+        operationId: "verifyAppleIdToken",
+        summary: "Xác minh identity token từ Sign in with Apple native",
+        description: "Công khai, dành cho iOS/Android native SDK gửi `identity_token` (kèm `nonce` gốc nếu có) để đổi lấy phiên đăng nhập MIO.",
+        security: [],
+        requestBody: jsonBody("AppleVerifyBody"),
+        responses: {
+          "200": response("Đăng nhập Apple thành công", ref("DataEnvelope")),
+          "400": errorResponse("Body không phải JSON hợp lệ"),
+          ...authResponses,
+          "422": { $ref: "#/components/responses/UnprocessableEntity" }
+        }
+      }
+    },
+    "/profile/me/delete-check": {
+      get: {
+        tags: ["profile"],
+        operationId: "checkAccountDeletion",
+        summary: "Kiểm tra điều kiện trước khi tự xóa tài khoản",
+        description: "Cần đăng nhập (JWT Supabase). Trả danh sách ràng buộc đang chặn xóa (đơn đang xử lý, số dư ví, lệnh rút, quyên góp chưa hoàn tất) trước khi người dùng xác nhận xóa tài khoản.",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": response("Kết quả kiểm tra điều kiện xóa tài khoản", ref("DataEnvelope")),
+          ...authResponses
+        }
+      }
+    },
+    "/profile/me/delete": {
+      post: {
+        tags: ["profile"],
+        operationId: "deleteMyAccount",
+        summary: "Xóa và ẩn danh hóa tài khoản hiện tại (App Store / Google Play compliance)",
+        description: "Cần đăng nhập (JWT Supabase). Xóa thông tin định danh cá nhân (PII), thu hồi token thiết bị và khóa phiên đăng nhập nếu không còn giao dịch dở dang. Tài khoản admin không được tự xóa (403); nếu chưa chạy SQL 046 trả 503 để tránh mất dữ liệu.",
+        security: [{ bearerAuth: [] }],
+        requestBody: jsonBody("DeleteAccountBody"),
+        responses: {
+          "200": response("Đã xóa tài khoản", ref("DataEnvelope")),
+          "400": errorResponse("Body không phải JSON hợp lệ"),
+          ...authResponses,
+          "409": errorResponse("Tài khoản còn đơn hàng, khiếu nại, lệnh rút hoặc số dư chưa tất toán (RESOURCE_CONFLICT)"),
+          "422": { $ref: "#/components/responses/UnprocessableEntity" },
+          "503": errorResponse("Chưa áp dụng SQL 046 nên tạm khóa xóa tài khoản để bảo toàn dữ liệu")
+        }
+      }
+    },
+    "/volunteer/refresh": {
+      post: {
+        tags: ["volunteer"],
+        operationId: "refreshVolunteerSession",
+        summary: "Làm mới phiên tình nguyện viên (xoay vòng refresh token 30 ngày)",
+        description: "Công khai (xác thực bằng `refresh_token` trong body). Thu hồi phiên refresh cũ và cấp cặp `token` (12 giờ) + `refresh_token` (30 ngày) mới để duy trì chia sẻ vị trí nền trên mobile.",
+        security: [],
+        requestBody: jsonBody("VolunteerRefreshBody"),
+        responses: {
+          "200": response("Phiên tình nguyện viên mới", envelope(ref("VolunteerRefreshResult"))),
+          "400": errorResponse("Body không phải JSON hợp lệ"),
+          ...authResponses,
+          "422": { $ref: "#/components/responses/UnprocessableEntity" }
+        }
+      }
+    },
+    "/volunteer/logout": {
+      post: {
+        tags: ["volunteer"],
+        operationId: "logoutVolunteerSession",
+        summary: "Đăng xuất và thu hồi refresh token của tình nguyện viên",
+        description: "Công khai, idempotent: thu hồi `refresh_token` trong bảng phiên nếu còn hiệu lực, luôn trả `{ logged_out: true }`.",
+        security: [],
+        requestBody: jsonBody("VolunteerLogoutBody"),
+        responses: {
+          "200": response("Đã đăng xuất", envelope({ type: "object", required: ["logged_out"], properties: { logged_out: { const: true } } })),
+          "400": errorResponse("Body không phải JSON hợp lệ"),
+          "422": { $ref: "#/components/responses/UnprocessableEntity" }
+        }
+      }
+    },
     "/push/devices": {
       post: {
         tags: ["push"],
         operationId: "registerPushDevice",
         summary: "Đăng ký token push native (iOS/Android)",
-        description: "Cần đăng nhập: JWT phiên người mua hoặc token tình nguyện viên đã xác minh OTP. Android chỉ dùng provider fcm. Hiện chỉ lưu token, chưa gửi push.",
+        description: "Cần đăng nhập: JWT người mua (customer), đối tác cửa hàng (partner) hoặc token tình nguyện viên đã xác minh OTP (volunteer). Android chỉ dùng provider fcm; gửi push thực qua FCM HTTP v1 (iOS qua FCM bridge dùng provider fcm).",
         security: [{ bearerAuth: [] }],
         requestBody: jsonBody("MobileDeviceBody"),
         responses: {
@@ -268,13 +390,18 @@ const spec = {
       },
       AppConfig: {
         type: "object",
-        required: ["min_version_ios", "min_version_android", "latest_version", "maintenance_mode", "feature_flags", "update"],
+        required: ["min_version_ios", "min_version_android", "latest_version", "maintenance_mode", "feature_flags", "enabled_payment_methods", "update"],
         properties: {
           min_version_ios: { type: "string" },
           min_version_android: { type: "string" },
           latest_version: { type: "string" },
           maintenance_mode: { type: "boolean" },
           feature_flags: { type: "object", additionalProperties: { type: "boolean" } },
+          enabled_payment_methods: {
+            type: "array",
+            items: { type: "string", enum: ["momo", "simulated"] },
+            description: "Danh sách phương thức thanh toán đang bật thực tế trên backend (ẩn cổng chưa triển khai)."
+          },
           update: {
             type: "object",
             required: ["required", "recommended"],
@@ -282,6 +409,21 @@ const spec = {
           }
         }
       },
+      VolunteerRefreshResult: {
+        type: "object",
+        required: ["token", "refresh_token", "expires_in", "refresh_expires_in"],
+        properties: {
+          token: { type: "string", description: "Access token HMAC 12 giờ cho tình nguyện viên" },
+          refresh_token: { type: "string", description: "Refresh token HMAC 30 ngày (xoay vòng mỗi lần dùng)" },
+          expires_in: { type: "integer", const: 43200 },
+          refresh_expires_in: { type: "integer", const: 2592000 }
+        }
+      },
+      AppleOAuthStartBody: toSchema(appleOAuthStartBodySchema),
+      AppleVerifyBody: toSchema(appleVerifyBodySchema),
+      DeleteAccountBody: toSchema(deleteAccountBodySchema),
+      VolunteerRefreshBody: toSchema(volunteerRefreshBodySchema),
+      VolunteerLogoutBody: toSchema(volunteerLogoutBodySchema),
       MobileDeviceBody: toSchema(mobileDeviceBodySchema),
       MobileDeviceDeleteBody: toSchema(mobileDeviceDeleteSchema),
       CreateOrderBody: toSchema(createOrderBodySchema),

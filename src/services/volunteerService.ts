@@ -2,8 +2,21 @@ import { ERROR_CODES } from "../constants/errors";
 import { HTTP_STATUS } from "../constants/http";
 import { AppError } from "../utils/appError";
 import { randomUUID } from "crypto";
+import { z } from "zod";
 import { env } from "../config/env";
-import { createSelectionToken, createVolunteerToken, normalizeEmail, verifySelectionToken } from "../utils/volunteerToken";
+import {
+  REFRESH_TTL_SECONDS,
+  TOKEN_TTL_SECONDS,
+  createSelectionToken,
+  createVolunteerRefreshToken,
+  createVolunteerToken,
+  hashVolunteerRefreshToken,
+  isVolunteerTokenUsable,
+  normalizeEmail,
+  verifySelectionToken,
+  verifyVolunteerRefreshToken,
+  type VolunteerAmr
+} from "../utils/volunteerToken";
 import { handleSupabaseError, requireRecord, supabaseAdmin, supabaseAuth } from "./supabaseService";
 import { createNotification } from "./notificationService";
 import { teamService } from "./teamService";
@@ -131,8 +144,38 @@ interface OtpAttemptRow {
   locked_until: string | null;
 }
 
-export type VolunteerSession = { token: string; volunteer: { id: string; full_name: string; phone: string; charity_name: string } };
+export const volunteerRefreshBodySchema = z.object({
+  refresh_token: z.string().trim().min(20).max(2000),
+  device_info: z.string().trim().max(240).optional()
+}).strict();
+
+export const volunteerLogoutBodySchema = z.object({
+  refresh_token: z.string().trim().min(20).max(2000)
+}).strict();
+
+export type IssuedVolunteerTokens = {
+  token: string;
+  refresh_token: string;
+  expires_in: number;
+  refresh_expires_in: number;
+};
+
+export type VolunteerSession = IssuedVolunteerTokens & {
+  volunteer: { id: string; full_name: string; phone: string; charity_name: string };
+};
 export type VolunteerSelection = { selection_token: string; options: Array<{ volunteer_id: string; charity_name: string }> };
+
+interface RefreshSessionRow {
+  id: string;
+  volunteer_id: string;
+  token_hash: string;
+  revoked_at: string | null;
+  expires_at: string;
+  device_info?: string | null;
+}
+
+const isMissingRefreshSessionsTable = (error: { code?: string | null } | null | undefined): boolean =>
+  Boolean(error && (error.code === "42P01" || error.code === "PGRST205"));
 
 // Khóa đếm theo email đã chuẩn hóa: mọi biến thể hoa/thường, khoảng trắng dùng chung một bộ đếm
 const otpAttemptKey = (email: string): string => "volunteer-email:" + email;
@@ -251,17 +294,54 @@ const removeOrphanAuthUser = async (userId: string, email: string): Promise<void
   }
 };
 
-const issueOtpSession = async (row: EmailVolunteerRow, charityName: string): Promise<VolunteerSession> => {
+const issueSession = async (
+  volunteerId: string,
+  charityId: string,
+  amr: VolunteerAmr,
+  deviceInfo?: string
+): Promise<IssuedVolunteerTokens> => {
+  const token = createVolunteerToken(volunteerId, charityId, amr);
+  const sessionId = randomUUID();
+  const refreshToken = createVolunteerRefreshToken(sessionId, volunteerId, charityId, amr);
+  const expiresAt = new Date(Date.now() + REFRESH_TTL_SECONDS * 1000).toISOString();
+
+  const { error } = await supabaseAdmin.from("volunteer_refresh_sessions").insert({
+    id: sessionId,
+    volunteer_id: volunteerId,
+    charity_id: charityId,
+    token_hash: hashVolunteerRefreshToken(refreshToken),
+    amr,
+    device_info: deviceInfo ?? null,
+    expires_at: expiresAt
+  });
+  if (error) {
+    if (isMissingRefreshSessionsTable(error)) {
+      logger.warn("Bảng volunteer_refresh_sessions chưa tồn tại (chưa áp dụng 046), vẫn cấp token tạm thời", { code: error.code });
+    } else {
+      handleSupabaseError(error, "Không lưu được phiên làm mới của tình nguyện viên");
+    }
+  }
+
+  return {
+    token,
+    refresh_token: refreshToken,
+    expires_in: TOKEN_TTL_SECONDS,
+    refresh_expires_in: REFRESH_TTL_SECONDS
+  };
+};
+
+const issueOtpSession = async (row: EmailVolunteerRow, charityName: string, deviceInfo?: string): Promise<VolunteerSession> => {
   const { error } = await supabaseAdmin.from("volunteers").update({ last_login_at: new Date().toISOString() }).eq("id", row.id);
   if (error) handleSupabaseError(error, "Không cập nhật được lần đăng nhập");
+  const tokens = await issueSession(row.id, row.charity_id, "otp", deviceInfo);
   return {
-    token: createVolunteerToken(row.id, row.charity_id, "otp"),
+    ...tokens,
     volunteer: { id: row.id, full_name: row.full_name, phone: row.phone, charity_name: charityName }
   };
 };
 
 export const volunteerService = {
-  async login(phone: string): Promise<{ token: string; volunteer: { id: string; full_name: string; phone: string; charity_name: string } }> {
+  async login(phone: string, deviceInfo?: string): Promise<VolunteerSession> {
     // The existing phone-only flow is a development demo, not identity proof.
     // Fail before lookup so public deployments cannot mint sessions or enumerate
     // volunteers until a verified sign-in flow is implemented.
@@ -293,9 +373,10 @@ export const volunteerService = {
     }
 
     await supabaseAdmin.from("volunteers").update({ last_login_at: new Date().toISOString() }).eq("id", match.id);
+    const tokens = await issueSession(match.id, match.charity_id, "demo", deviceInfo);
 
     return {
-      token: createVolunteerToken(match.id, match.charity_id, "demo"),
+      ...tokens,
       volunteer: { id: match.id, full_name: match.full_name, phone: match.phone, charity_name: match.charity_profiles?.name ?? "" }
     };
   },
@@ -369,6 +450,107 @@ export const volunteerService = {
 
     const names = await charityNames([row.charity_id]);
     return issueOtpSession(row, names.get(row.charity_id) ?? "");
+  },
+
+  async refreshSession(refreshToken: string, deviceInfo?: string): Promise<IssuedVolunteerTokens> {
+    const invalidTokenError = (): AppError =>
+      new AppError("Phiên làm mới không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.", HTTP_STATUS.UNAUTHORIZED, ERROR_CODES.AUTH_INVALID_TOKEN);
+
+    const trimmed = refreshToken.trim();
+    const payload = verifyVolunteerRefreshToken(trimmed);
+    if (!payload) {
+      throw invalidTokenError();
+    }
+
+    if (!isVolunteerTokenUsable(payload)) {
+      throw new AppError(
+        "Phiên đăng nhập thử không được sử dụng ở môi trường này. Tình nguyện viên cần xác minh OTP để tiếp tục.",
+        HTTP_STATUS.FORBIDDEN,
+        ERROR_CODES.AUTH_VERIFICATION_REQUIRED
+      );
+    }
+
+    const { data: volData, error: volError } = await supabaseAdmin
+      .from("volunteers")
+      .select("id,status")
+      .eq("id", payload.vid)
+      .maybeSingle();
+    if (volError) handleSupabaseError(volError, "Không kiểm tra được tài khoản tình nguyện viên");
+    const volunteer = volData as { id: string; status: string | null } | null;
+    if (!volunteer || volunteer.status === "inactive") {
+      throw new AppError("Tài khoản tình nguyện viên không còn hoạt động", HTTP_STATUS.FORBIDDEN, ERROR_CODES.AUTH_FORBIDDEN);
+    }
+
+    const tokenHash = hashVolunteerRefreshToken(trimmed);
+    const { data: sessionData, error: sessionError } = await supabaseAdmin
+      .from("volunteer_refresh_sessions")
+      .select("id,volunteer_id,token_hash,revoked_at,expires_at,device_info")
+      .eq("id", payload.sid)
+      .eq("token_hash", tokenHash)
+      .maybeSingle();
+
+    if (sessionError) {
+      if (!isMissingRefreshSessionsTable(sessionError)) {
+        handleSupabaseError(sessionError, "Không kiểm tra được phiên làm mới");
+      }
+      logger.warn("Bảng volunteer_refresh_sessions chưa tồn tại khi refresh, xoay vòng không lưu DB", { code: sessionError.code });
+      return issueSession(payload.vid, payload.cid, payload.amr, deviceInfo);
+    }
+
+    const session = sessionData as RefreshSessionRow | null;
+    if (!session || session.volunteer_id !== payload.vid) {
+      throw invalidTokenError();
+    }
+    if (session.revoked_at !== null && session.revoked_at !== undefined) {
+      throw invalidTokenError();
+    }
+    const expiresAtMs = Date.parse(session.expires_at);
+    if (Number.isNaN(expiresAtMs) || expiresAtMs <= Date.now()) {
+      throw invalidTokenError();
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data: revokedRows, error: revokeError } = await supabaseAdmin
+      .from("volunteer_refresh_sessions")
+      .update({ revoked_at: nowIso })
+      .eq("id", payload.sid)
+      .eq("token_hash", tokenHash)
+      .is("revoked_at", null)
+      .select("id");
+
+    if (revokeError) {
+      if (!isMissingRefreshSessionsTable(revokeError)) {
+        handleSupabaseError(revokeError, "Không thu hồi được phiên làm mới cũ");
+      }
+      logger.warn("Bảng volunteer_refresh_sessions chưa tồn tại khi thu hồi phiên cũ", { code: revokeError.code });
+    } else if (!Array.isArray(revokedRows) || revokedRows.length === 0) {
+      throw invalidTokenError();
+    }
+
+    return issueSession(payload.vid, payload.cid, payload.amr, deviceInfo ?? session.device_info ?? undefined);
+  },
+
+  async logoutSession(refreshToken: string): Promise<{ logged_out: true }> {
+    const trimmed = refreshToken.trim();
+    const payload = verifyVolunteerRefreshToken(trimmed);
+    if (!payload) {
+      return { logged_out: true };
+    }
+    const tokenHash = hashVolunteerRefreshToken(trimmed);
+    const { error } = await supabaseAdmin
+      .from("volunteer_refresh_sessions")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", payload.sid)
+      .eq("token_hash", tokenHash)
+      .is("revoked_at", null);
+    if (error) {
+      if (isMissingRefreshSessionsTable(error)) {
+        logger.warn("Bảng volunteer_refresh_sessions chưa tồn tại khi đăng xuất TNV", { code: error.code });
+      } else {
+        handleSupabaseError(error, "Không thu hồi được phiên làm mới của tình nguyện viên");
+      }
+    }
+    return { logged_out: true };
   },
 
   async getProfile(volunteerId: string): Promise<unknown> {

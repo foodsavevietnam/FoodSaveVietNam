@@ -5,9 +5,11 @@ import { volunteerAuth } from "../middlewares/volunteerAuth";
 import { validateRequest } from "../middlewares/validateRequest";
 import { uuidParamSchema } from "../schemas/commonSchemas";
 import { teamService } from "../services/teamService";
-import { volunteerService } from "../services/volunteerService";
+import { volunteerLogoutBodySchema, volunteerRefreshBodySchema, volunteerService } from "../services/volunteerService";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/response";
+
+export { volunteerLogoutBodySchema, volunteerRefreshBodySchema };
 
 const loginBodySchema = z.object({ phone: z.string().trim().min(8).max(20) }).strict();
 
@@ -67,6 +69,16 @@ volunteerRoutes.post("/otp/verify", authRateLimiter, validateRequest({ body: otp
 volunteerRoutes.post("/otp/select", authRateLimiter, validateRequest({ body: otpSelectBodySchema }), asyncHandler(async (req, res) => {
   const body = req.validated?.body as z.infer<typeof otpSelectBodySchema>;
   sendSuccess(res, await volunteerService.selectVolunteer(body.selection_token, body.volunteer_id));
+}));
+
+volunteerRoutes.post("/refresh", authRateLimiter, validateRequest({ body: volunteerRefreshBodySchema }), asyncHandler(async (req, res) => {
+  const body = req.validated?.body as z.infer<typeof volunteerRefreshBodySchema>;
+  sendSuccess(res, await volunteerService.refreshSession(body.refresh_token, body.device_info));
+}));
+
+volunteerRoutes.post("/logout", authRateLimiter, validateRequest({ body: volunteerLogoutBodySchema }), asyncHandler(async (req, res) => {
+  const body = req.validated?.body as z.infer<typeof volunteerLogoutBodySchema>;
+  sendSuccess(res, await volunteerService.logoutSession(body.refresh_token));
 }));
 
 volunteerRoutes.get("/me", volunteerAuth, asyncHandler(async (_req, res) => {

@@ -131,6 +131,13 @@
   [headers.values]
     Content-Type = "application/manifest+json"
 
+# Universal Links (iOS) & App Links (Android): bắt buộc Content-Type application/json (kể cả file không đuôi .json)
+[[headers]]
+  for = "/.well-known/*"
+  [headers.values]
+    Content-Type = "application/json"
+    Cache-Control = "public, max-age=3600"
+
 # Cổng quản trị mới: luôn lấy bản mới và siết chống nhúng/rò referrer
 [[headers]]
   for = "/admin/*"

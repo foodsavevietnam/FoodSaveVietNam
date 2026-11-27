@@ -37,3 +37,14 @@ test-results/
 .superpowers/
 _backup_*/
 Claude outputs/
+
+# Mobile app (Expo / React Native)
+apps/mobile/node_modules/
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/web-build/
+apps/mobile/*.jks
+apps/mobile/*.p8
+apps/mobile/*.p12
+apps/mobile/*.key
+apps/mobile/*.mobileprovision

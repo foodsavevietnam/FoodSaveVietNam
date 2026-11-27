@@ -10,6 +10,8 @@ import { ERROR_CODES } from "../constants/errors";
 import { HTTP_STATUS } from "../constants/http";
 import { AppError } from "../utils/appError";
 import { logger } from "../utils/logger";
+import { hasFcmTransport, sendFcmMessage } from "./fcmAdapter";
+import { mobilePushTokenService } from "./mobilePushTokenService";
 import { allowedUsers, type NotifGroup } from "./notificationPrefs";
 import { handleSupabaseError, supabaseAdmin } from "./supabaseService";
 
@@ -62,7 +64,7 @@ const ownerColumn = (owner: Owner): string => (owner.kind === "user" ? "user_id"
 
 interface SubscriptionRow { id: string; endpoint: string; p256dh: string; auth: string; client?: string | null }
 
-const sendToOwner = async (owner: Owner, payload: PushPayload): Promise<{ sent: number; removed: number }> => {
+const sendWebToOwner = async (owner: Owner, payload: PushPayload): Promise<{ sent: number; removed: number }> => {
   const transport = transportOverride ?? (isConfigured() ? defaultTransport : null);
   if (!transport) return { sent: 0, removed: 0 };
 
@@ -102,6 +104,58 @@ const sendToOwner = async (owner: Owner, payload: PushPayload): Promise<{ sent: 
   if (gone.length > 0) await supabaseAdmin.from("push_subscriptions").delete().in("id", gone);
   if (okIds.length > 0) await supabaseAdmin.from("push_subscriptions").update({ last_used_at: new Date().toISOString() }).in("id", okIds);
   return { sent, removed: gone.length };
+};
+
+const sendMobileToOwner = async (owner: Owner, payload: PushPayload): Promise<{ sent: number; removed: number }> => {
+  if (!hasFcmTransport()) return { sent: 0, removed: 0 };
+
+  const tokens = await mobilePushTokenService.listByOwner(owner);
+  if (tokens.length === 0) return { sent: 0, removed: 0 };
+
+  const fcmPayload = {
+    title: truncate(payload.title, 80),
+    body: truncate(payload.body, 180),
+    url: payload.appUrl ?? payload.url,
+    tag: payload.tag,
+    type: payload.type
+  };
+
+  let sent = 0;
+  const goneIds: string[] = [];
+  const okIds: string[] = [];
+
+  await Promise.all(tokens.map(async (row) => {
+    // Chỉ gửi token provider='fcm' qua FCM HTTP v1 (bao gồm iOS dùng Firebase Messaging / APNs bridge).
+    // Token provider='apns' thuần chưa có adapter APNs HTTP/2 trực tiếp: bỏ qua an toàn, KHÔNG gửi vào FCM và KHÔNG xóa.
+    if (row.provider !== "fcm") {
+      logger.warn("Bỏ qua token mobile chưa có adapter gửi trực tiếp", { platform: row.platform, provider: row.provider });
+      return;
+    }
+    const result = await sendFcmMessage(
+      { token: row.token, platform: row.platform, provider: row.provider },
+      fcmPayload
+    );
+    if (result.ok) {
+      sent += 1;
+      okIds.push(row.id);
+    } else if (result.unregistered) {
+      goneIds.push(row.id);
+    } else {
+      logger.warn("Gửi mobile push thất bại", { platform: row.platform, provider: row.provider, error: result.error });
+    }
+  }));
+
+  if (goneIds.length > 0) await mobilePushTokenService.removeByIds(goneIds);
+  if (okIds.length > 0) await mobilePushTokenService.touchByIds(okIds);
+  return { sent, removed: goneIds.length };
+};
+
+const sendToOwner = async (owner: Owner, payload: PushPayload): Promise<{ sent: number; removed: number }> => {
+  const [web, mobile] = await Promise.all([
+    sendWebToOwner(owner, payload),
+    sendMobileToOwner(owner, payload)
+  ]);
+  return { sent: web.sent + mobile.sent, removed: web.removed + mobile.removed };
 };
 
 export const pushService = {
@@ -146,12 +200,29 @@ export const pushService = {
     }
   },
 
+  async sendToPartner(ownerId: string, payload: PushPayload): Promise<{ sent: number; removed: number }> {
+    try {
+      return await sendMobileToOwner({ kind: "user", id: ownerId }, payload);
+    } catch (error) {
+      logger.warn("Push tới đối tác cửa hàng thất bại", error instanceof Error ? error.message : error);
+      return { sent: 0, removed: 0 };
+    }
+  },
+
   /** Gửi cho mọi người mua đã bật thông báo (trừ ai đã tắt nhóm này). Mỗi người một lần. */
   async sendToAllCustomers(payload: PushPayload, group: NotifGroup): Promise<{ users: number; sent: number }> {
     try {
       const { data, error } = await supabaseAdmin.from("push_subscriptions").select("user_id").eq("role", "customer").not("user_id", "is", null).limit(5000);
       if (error) { logger.warn("Không đọc được push_subscriptions", error); return { users: 0, sent: 0 }; }
-      const ids = [...new Set(((data ?? []) as Array<{ user_id: string }>).map((row) => row.user_id))];
+      const webIds = ((data ?? []) as Array<{ user_id: string }>).map((row) => row.user_id);
+      let mobileIds: string[] = [];
+      if (hasFcmTransport()) {
+        const mob = await supabaseAdmin.from("mobile_push_tokens").select("user_id").eq("role", "customer").not("user_id", "is", null).limit(5000);
+        if (!mob.error && mob.data) {
+          mobileIds = (mob.data as Array<{ user_id: string }>).map((row) => row.user_id);
+        }
+      }
+      const ids = [...new Set([...webIds, ...mobileIds])];
       const allowed = [...(await allowedUsers(ids, group))];
       let sent = 0;
       for (let i = 0; i < allowed.length; i += 10) {

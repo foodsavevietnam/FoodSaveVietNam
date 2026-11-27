@@ -1,14 +1,19 @@
 /**
  * Token push native (FCM/APNs) của app iOS/Android, lưu ở public.mobile_push_tokens (SQL 045).
- * Đợt này CHỈ lưu/hủy token, chưa gửi push FCM. Không bao giờ log hoặc trả lại token đầy đủ.
+ * Không bao giờ log hoặc trả lại token đầy đủ.
  */
 import { ERROR_CODES } from "../constants/errors";
 import { HTTP_STATUS } from "../constants/http";
+import type { UserRole } from "../types/domain";
 import { AppError } from "../utils/appError";
 import { logger } from "../utils/logger";
 import { handleSupabaseError, supabaseAdmin } from "./supabaseService";
 
-type Owner = { kind: "user"; id: string } | { kind: "volunteer"; id: string };
+export type MobilePushOwner =
+  | { kind: "user"; id: string; role?: UserRole | undefined }
+  | { kind: "volunteer"; id: string };
+
+type Owner = MobilePushOwner;
 
 export interface MobileDeviceInput {
   token: string;
@@ -17,6 +22,13 @@ export interface MobileDeviceInput {
   deviceId?: string | undefined;
   appVersion?: string | undefined;
   locale?: string | undefined;
+}
+
+export interface MobilePushTokenRow {
+  id: string;
+  token: string;
+  platform: "ios" | "android";
+  provider: "fcm" | "apns";
 }
 
 interface DbError { code?: string; message?: string }
@@ -43,7 +55,7 @@ export const mobilePushTokenService = {
       device_id: input.deviceId ?? null,
       user_id: owner.kind === "user" ? owner.id : null,
       volunteer_id: owner.kind === "volunteer" ? owner.id : null,
-      role: owner.kind === "user" ? "customer" : "volunteer",
+      role: owner.kind === "user" ? (owner.role ?? "customer") : "volunteer",
       app_version: input.appVersion ?? null,
       locale: input.locale ?? null,
       last_seen_at: new Date().toISOString()
@@ -53,10 +65,61 @@ export const mobilePushTokenService = {
   },
 
   /** Chỉ xóa token của chính người gọi; không có cũng trả thành công (không lộ token tồn tại hay không) */
-  async unregister(owner: Owner, token: string): Promise<{ unregistered: true }> {
+  async unregister(owner: { kind: "user" | "volunteer"; id: string }, token: string): Promise<{ unregistered: true }> {
     const column = owner.kind === "user" ? "user_id" : "volunteer_id";
     const { error } = await supabaseAdmin.from("mobile_push_tokens").delete().eq("token", token).eq(column, owner.id);
     if (error) failOnError(error, "Failed to remove mobile push token");
     return { unregistered: true };
+  },
+
+  /** Đọc danh sách token thiết bị của chủ sở hữu để gửi push; trả [] êm khi chưa chạy SQL 045 */
+  async listByOwner(owner: { kind: "user" | "volunteer"; id: string }): Promise<MobilePushTokenRow[]> {
+    try {
+      const column = owner.kind === "user" ? "user_id" : "volunteer_id";
+      const { data, error } = await supabaseAdmin
+        .from("mobile_push_tokens")
+        .select("id,token,platform,provider")
+        .eq(column, owner.id)
+        .limit(20);
+      if (error) {
+        if (!isMissingTable(error)) {
+          logger.warn("Không đọc được mobile_push_tokens", { code: error.code, message: error.message });
+        }
+        return [];
+      }
+      return (data ?? []) as MobilePushTokenRow[];
+    } catch (error) {
+      logger.warn("Lỗi đọc mobile_push_tokens", error instanceof Error ? error.message : String(error));
+      return [];
+    }
+  },
+
+  /** Xóa các token đã hết hạn / gỡ cài đặt (UNREGISTERED); không làm hỏng luồng gọi khi lỗi */
+  async removeByIds(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    try {
+      const { error } = await supabaseAdmin.from("mobile_push_tokens").delete().in("id", ids);
+      if (error && !isMissingTable(error)) {
+        logger.warn("Không xóa được mobile_push_tokens hết hạn", { code: error.code, message: error.message });
+      }
+    } catch (error) {
+      logger.warn("Lỗi xóa mobile_push_tokens hết hạn", error instanceof Error ? error.message : String(error));
+    }
+  },
+
+  /** Cập nhật last_seen_at cho các token vừa gửi thành công; không làm hỏng luồng gọi khi lỗi */
+  async touchByIds(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    try {
+      const { error } = await supabaseAdmin
+        .from("mobile_push_tokens")
+        .update({ last_seen_at: new Date().toISOString() })
+        .in("id", ids);
+      if (error && !isMissingTable(error)) {
+        logger.warn("Không cập nhật được last_seen_at cho mobile_push_tokens", { code: error.code, message: error.message });
+      }
+    } catch (error) {
+      logger.warn("Lỗi cập nhật last_seen_at cho mobile_push_tokens", error instanceof Error ? error.message : String(error));
+    }
   }
 };

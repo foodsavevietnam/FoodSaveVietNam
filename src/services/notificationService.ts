@@ -17,10 +17,17 @@ export interface NewNotification {
   relatedId?: string | null;
 }
 
-// Loại thông báo của NGƯỜI MUA được gửi kèm push (cửa hàng / tổ chức không có push)
+// Loại thông báo của NGƯỜI MUA được gửi kèm Web Push + Mobile Push
 const PUSH_TYPES = new Set([
   "order-paid", "order-update", "order-ready", "order-reminder-mid", "order-reminder-final", "order-no-show", "no-show-warning",
   "red-label-banned", "order-chat", "complaint-update", "complaint-decision", "voucher-new"
+]);
+
+// Loại thông báo của CỬA HÀNG / ĐỐI TÁC được đẩy tức thì tới MIO Partner Mobile (FCM)
+const PARTNER_PUSH_TYPES = new Set([
+  "order-paid", "order-update", "order-chat",
+  "complaint-new", "complaint-update", "complaint-decision", "complaint-escalated",
+  "donation-claimed", "donation-volunteer-en-route", "withdrawal-update", "verification-result"
 ]);
 
 /** Đường dẫn trong app người mua: chi tiết đơn, chat, khiếu nại, màn Voucher */
@@ -37,18 +44,38 @@ const pushUrl = (input: NewNotification): string => {
   return "/FOODSAVE_USER.html";
 };
 
+const partnerPushUrl = (input: NewNotification): string => {
+  if (input.relatedType === "order" && input.relatedId) return `/FOODSAVE_PARTNER.html#${input.type === "order-chat" ? "chat" : "order"}=${input.relatedId}`;
+  if (input.relatedType === "complaint" && input.relatedId) return `/FOODSAVE_PARTNER.html#complaint=${input.relatedId}`;
+  return "/FOODSAVE_PARTNER.html";
+};
+
 const sendPush = async (input: NewNotification): Promise<void> => {
-  if (input.roleTarget !== "customer" || !input.recipientId || !PUSH_TYPES.has(input.type)) return;
-  const group = groupOf(input.type);
-  if (group && !(await allowedUsers([input.recipientId], group)).has(input.recipientId)) return;   // người dùng đã tắt nhóm này
-  await pushService.sendToUser(input.recipientId, {
-    title: input.title,
-    body: input.body,
-    url: pushUrl(input),
-    appUrl: appPushUrl(input),
-    tag: `${input.type === "order-chat" ? "chat" : input.type}-${input.relatedId ?? ""}`,
-    type: input.type
-  });
+  if (!input.recipientId) return;
+  if (input.roleTarget === "customer" && PUSH_TYPES.has(input.type)) {
+    const group = groupOf(input.type);
+    if (group && !(await allowedUsers([input.recipientId], group)).has(input.recipientId)) return;   // người dùng đã tắt nhóm này
+    await pushService.sendToUser(input.recipientId, {
+      title: input.title,
+      body: input.body,
+      url: pushUrl(input),
+      appUrl: appPushUrl(input),
+      tag: `${input.type === "order-chat" ? "chat" : input.type}-${input.relatedId ?? ""}`,
+      type: input.type
+    });
+    return;
+  }
+  if (input.roleTarget === "partner" && PARTNER_PUSH_TYPES.has(input.type)) {
+    const partnerUrl = partnerPushUrl(input);
+    await pushService.sendToPartner(input.recipientId, {
+      title: input.title,
+      body: input.body,
+      url: partnerUrl,
+      appUrl: partnerUrl,
+      tag: `partner-${input.type}-${input.relatedId ?? ""}`,
+      type: input.type
+    });
+  }
 };
 
 /**

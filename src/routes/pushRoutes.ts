@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { pushActor } from "../middlewares/pushAuth";
+import { mobileDeviceActor, pushActor } from "../middlewares/pushAuth";
 import { validateRequest } from "../middlewares/validateRequest";
-import { mobilePushTokenService } from "../services/mobilePushTokenService";
+import { mobilePushTokenService, type MobilePushOwner } from "../services/mobilePushTokenService";
 import { pushService } from "../services/pushService";
 import { asyncHandler } from "../utils/asyncHandler";
 import { sendSuccess } from "../utils/response";
@@ -61,14 +61,14 @@ pushRoutes.post(
   })
 );
 
-// Token push native của app iOS/Android (chỉ lưu, chưa gửi FCM)
+// Token push native của app iOS/Android (người mua, cửa hàng MIO Partner, tình nguyện viên)
 pushRoutes.post(
   "/devices",
-  pushActor,
+  mobileDeviceActor,
   validateRequest({ body: mobileDeviceBodySchema }),
   asyncHandler(async (req: Request, res: Response) => {
     const body = req.validated?.body as z.infer<typeof mobileDeviceBodySchema>;
-    const owner = res.locals.pushOwner as { kind: "user" | "volunteer"; id: string };
+    const owner = res.locals.pushOwner as MobilePushOwner;
     sendSuccess(res, await mobilePushTokenService.register(owner, {
       token: body.token, platform: body.platform, provider: body.provider,
       deviceId: body.device_id, appVersion: body.app_version, locale: body.locale
@@ -78,11 +78,11 @@ pushRoutes.post(
 
 pushRoutes.delete(
   "/devices",
-  pushActor,
+  mobileDeviceActor,
   validateRequest({ body: mobileDeviceDeleteSchema }),
   asyncHandler(async (req: Request, res: Response) => {
     const body = req.validated?.body as z.infer<typeof mobileDeviceDeleteSchema>;
-    const owner = res.locals.pushOwner as { kind: "user" | "volunteer"; id: string };
+    const owner = res.locals.pushOwner as MobilePushOwner;
     sendSuccess(res, await mobilePushTokenService.unregister(owner, body.token));
   })
 );

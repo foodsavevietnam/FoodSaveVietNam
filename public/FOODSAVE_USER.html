@@ -3848,7 +3848,7 @@
             <div class="card" style="margin-top:18px;border-color:var(--red-500);background:linear-gradient(135deg,var(--red-100),#fff)">
               <h3 style="color:var(--red-500)">⚠ Vùng nguy hiểm</h3>
               <p class="text-muted" style="font-size:14px">Các thao tác dưới đây không thể hoàn tác.</p>
-              <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-ghost" style="color:var(--red-500);border-color:var(--red-500)">Tải xuống dữ liệu của tôi</button><button class="btn btn-danger">Xóa tài khoản vĩnh viễn</button></div>
+              <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-ghost" style="color:var(--red-500);border-color:var(--red-500)">Tải xuống dữ liệu của tôi</button><button class="btn btn-danger" id="btn-delete-account" type="button">Xóa tài khoản vĩnh viễn</button></div>
             </div>
           </div>
 
@@ -8547,6 +8547,122 @@ function updateReputationRules(){
       };
     }
     [200,800,1600,3000].forEach(delay=>setTimeout(renderEcoImpact,delay));
+  })();
+
+  (function initSelfServiceAccountDeletion() {
+    let deleteAccountInFlight = false;
+
+    async function resolveCustomerAccessToken() {
+      try {
+        const client = foodsaveSupabaseClient();
+        if (client && client.auth && typeof client.auth.getSession === 'function') {
+          const { data } = await client.auth.getSession();
+          if (data && data.session && data.session.access_token) {
+            return data.session.access_token;
+          }
+        }
+      } catch (e) { /* bỏ qua nếu Supabase chưa khởi tạo */ }
+
+      const localSession = (typeof readFoodSaveCustomerSession === 'function' && readFoodSaveCustomerSession())
+        || (window.FoodSaveAuth && typeof window.FoodSaveAuth.readSession === 'function' ? window.FoodSaveAuth.readSession() : null);
+      return localSession && typeof localSession.accessToken === 'string' ? localSession.accessToken : '';
+    }
+
+    async function profileDeleteRequest(subPath, options) {
+      if (window.FS && window.FS.sync && typeof window.FS.sync.request === 'function') {
+        return window.FS.sync.request(subPath, options);
+      }
+      const token = await resolveCustomerAccessToken();
+      const res = await fetch('/api/v1' + subPath, {
+        method: (options && options.method) || 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: 'Bearer ' + token } : {})
+        },
+        body: options && options.body ? JSON.stringify(options.body) : undefined
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload || payload.success !== true) {
+        const msg = (payload && payload.error && payload.error.message) || 'Không thể thực hiện yêu cầu xóa tài khoản.';
+        const err = new Error(msg);
+        err.status = res.status;
+        err.details = payload && payload.error ? payload.error.details : undefined;
+        throw err;
+      }
+      return payload.data;
+    }
+
+    async function handleDeleteMyAccount() {
+      if (deleteAccountInFlight) return;
+      if (window.MIO_DEMO_MODE) {
+        toast('Chế độ demo không hỗ trợ xóa tài khoản thật.', 'warn');
+        return;
+      }
+
+      const token = await resolveCustomerAccessToken();
+      if (!token) {
+        toast('Vui lòng đăng nhập trước khi thực hiện xóa tài khoản.', 'warn');
+        return;
+      }
+
+      const btn = fsEl('btn-delete-account');
+      deleteAccountInFlight = true;
+      if (btn) btn.disabled = true;
+
+      try {
+        const checkData = await profileDeleteRequest('/profile/me/delete-check', { method: 'GET' });
+        if (!checkData || !checkData.eligible) {
+          const lines = Array.isArray(checkData && checkData.blockers) && checkData.blockers.length > 0
+            ? checkData.blockers.map((b) => '• ' + ((b && b.message) || (b && b.code) || 'Giao dịch chưa hoàn tất')).join('\n')
+            : '• Tài khoản đang có đơn hàng, khiếu nại hoặc số dư chưa hoàn tất.';
+          window.alert('Tài khoản của bạn hiện chưa đủ điều kiện xóa vĩnh viễn:\n\n' + lines);
+          return;
+        }
+
+        const confirmation = window.prompt(
+          'CẢNH BÁO: Thao tác xóa tài khoản vĩnh viễn không thể hoàn tác.\n' +
+          'Thông tin cá nhân, thiết bị thông báo, vị trí và giỏ hàng của bạn sẽ bị xóa ngay lập tức. ' +
+          'Các chứng từ đơn hàng và sổ cái kế toán (nếu có) được lưu trữ ẩn danh theo quy định pháp luật.\n\n' +
+          'Nhập chính xác chữ DELETE để xác nhận xóa tài khoản vĩnh viễn:'
+        );
+        if (confirmation === null) return;
+        if (confirmation.trim() !== 'DELETE') {
+          toast('Chưa xóa tài khoản: vui lòng nhập chính xác chữ DELETE để xác nhận.', 'warn');
+          return;
+        }
+
+        await profileDeleteRequest('/profile/me/delete', {
+          method: 'POST',
+          body: { confirmation: 'DELETE' }
+        });
+
+        try { if (window.FoodSaveLocation && typeof window.FoodSaveLocation.stopTask === 'function') window.FoodSaveLocation.stopTask(); } catch (e) { /* bỏ qua */ }
+        try { await foodsaveSupabaseClient().auth.signOut({ scope: 'local' }); } catch (e) { /* bỏ qua */ }
+        try { if (window.FoodSaveAuth && typeof window.FoodSaveAuth.clearSession === 'function') window.FoodSaveAuth.clearSession(); } catch (e) { /* bỏ qua */ }
+        try {
+          localStorage.removeItem('foodsave.auth.session.customer');
+          localStorage.removeItem('foodsave.auth.session');
+          localStorage.removeItem('foodsave-customer-auth');
+          localStorage.removeItem('foodsave.nearby.location');
+        } catch (e) { /* bỏ qua */ }
+
+        toast('Tài khoản của bạn đã được xóa vĩnh viễn.', 'info');
+        window.setTimeout(() => {
+          window.location.assign('/');
+        }, 400);
+      } catch (error) {
+        const message = (error && error.message) || 'Không thể xóa tài khoản lúc này. Vui lòng thử lại sau.';
+        toast(message, 'error');
+      } finally {
+        deleteAccountInFlight = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    const deleteBtn = fsEl('btn-delete-account');
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', handleDeleteMyAccount);
+    }
   })();
 
   configureOtpLoginUi();

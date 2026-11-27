@@ -143,7 +143,14 @@ const envSchema = z.object({
   APP_MIN_VERSION_IOS: semverString.default("1.0.0"),
   APP_MIN_VERSION_ANDROID: semverString.default("1.0.0"),
   APP_LATEST_VERSION: semverString.default("1.0.0"),
-  APP_MAINTENANCE_MODE: z.enum(["true", "false"]).default("false").transform((value) => value === "true")
+  APP_MAINTENANCE_MODE: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  // Wave 8: Sign in with Apple, FCM Push & Universal/App Links
+  APPLE_SIGN_IN_ENABLED: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  FCM_PROJECT_ID: optionalNonEmptyString,
+  FCM_CLIENT_EMAIL: optionalNonEmptyString,
+  FCM_PRIVATE_KEY: optionalNonEmptyString,
+  APPLE_TEAM_ID: optionalNonEmptyString,
+  ANDROID_SHA256_CERT_FINGERPRINTS: optionalNonEmptyString
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

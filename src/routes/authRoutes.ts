@@ -4,6 +4,8 @@ import { authMiddleware } from "../middlewares/authMiddleware";
 import { authRateLimiter } from "../middlewares/rateLimiter";
 import { validateRequest } from "../middlewares/validateRequest";
 import {
+  appleOAuthStartBodySchema,
+  appleVerifyBodySchema,
   facebookOAuthCallbackBodySchema,
   facebookOAuthStartBodySchema,
   googleOAuthStartBodySchema,
@@ -80,6 +82,20 @@ authRoutes.post(
   "/facebook/callback",
   validateRequest({ body: facebookOAuthCallbackBodySchema }),
   asyncHandler(authController.completeFacebookOAuth)
+);
+
+authRoutes.post(
+  "/apple/start",
+  authRateLimiter,
+  validateRequest({ body: appleOAuthStartBodySchema }),
+  asyncHandler(authController.startAppleOAuth)
+);
+
+authRoutes.post(
+  "/apple/verify",
+  authRateLimiter,
+  validateRequest({ body: appleVerifyBodySchema }),
+  asyncHandler(authController.verifyAppleIdentityToken)
 );
 
 authRoutes.post(

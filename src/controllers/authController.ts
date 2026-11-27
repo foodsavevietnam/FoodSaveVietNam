@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import { HTTP_STATUS } from "../constants/http";
 import type {
+  AppleOAuthStartBody,
+  AppleVerifyBody,
   FacebookOAuthCallbackBody,
   FacebookOAuthStartBody,
   GoogleOAuthStartBody,
@@ -89,6 +91,18 @@ export const authController = {
   async completeFacebookOAuth(req: Request, res: Response): Promise<void> {
     const body = req.validated?.body as FacebookOAuthCallbackBody;
     const result = await authService.completeFacebookOAuth(body, requestMeta(req));
+    sendSuccess(res, result);
+  },
+
+  async startAppleOAuth(req: Request, res: Response): Promise<void> {
+    const body = req.validated?.body as AppleOAuthStartBody;
+    const result = await authService.startAppleOAuth(body, requestMeta(req));
+    sendSuccess(res, result);
+  },
+
+  async verifyAppleIdentityToken(req: Request, res: Response): Promise<void> {
+    const body = req.validated?.body as AppleVerifyBody;
+    const result = await authService.verifyAppleIdentityToken(body, requestMeta(req));
     sendSuccess(res, result);
   },
 

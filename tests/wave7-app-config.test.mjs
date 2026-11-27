@@ -140,6 +140,6 @@ test("APP 6: body không chứa khóa bí mật hay URL nội bộ", async () =>
     assert.ok(!text.toLowerCase().includes(forbidden.toLowerCase()), `lộ "${forbidden}"`);
   }
   const { body } = await getConfig();
-  assert.deepEqual(Object.keys(body.data).sort(), ["feature_flags", "latest_version", "maintenance_mode", "min_version_android", "min_version_ios", "update"]);
+  assert.deepEqual(Object.keys(body.data).sort(), ["enabled_payment_methods", "feature_flags", "latest_version", "maintenance_mode", "min_version_android", "min_version_ios", "update"]);
   for (const v of Object.values(body.data.feature_flags)) assert.equal(typeof v, "boolean");
 });

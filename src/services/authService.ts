@@ -5,6 +5,8 @@ import { supabaseAdmin, supabaseAuth } from "../config/supabase";
 import { ERROR_CODES } from "../constants/errors";
 import { HTTP_STATUS } from "../constants/http";
 import type {
+  AppleOAuthStartBody,
+  AppleVerifyBody,
   FacebookOAuthCallbackBody,
   FacebookOAuthStartBody,
   GoogleOAuthStartBody,
@@ -132,6 +134,15 @@ interface OAuthOtpChallenge {
 export type GoogleOAuthStartResult = OAuthStartResult & { provider: "google" };
 export type GoogleOtpSentResult = OAuthOtpSentResult & { provider: "google" };
 export type FacebookOAuthStartResult = OAuthStartResult & { provider: "facebook" };
+
+export interface AppleOAuthStartResult {
+  url: string;
+  provider: "apple";
+}
+
+export interface AppleVerifyResult extends AuthResult {
+  is_private_relay: boolean;
+}
 
 const slugify = (value: string): string => {
   const slug = value
@@ -1034,6 +1045,8 @@ export const assertAllowedRedirectUrl = (rawUrl: string): string => {
   return trimmed;
 };
 
+export const assertAllowedOAuthRedirect = assertAllowedRedirectUrl;
+
 const startOAuth = async (
   oauthProvider: OAuthProvider,
   body: GoogleOAuthStartBody | FacebookOAuthStartBody,
@@ -1320,6 +1333,256 @@ const completeFacebookOAuthCallback = async (body: FacebookOAuthCallbackBody, me
   });
 
   return buildAuthResultFromOAuthCallback(data.user, body);
+};
+
+const isPrivateRelayEmail = (email: string | null | undefined): boolean => {
+  if (!email) return false;
+  return email.trim().toLowerCase().endsWith("@privaterelay.appleid.com");
+};
+
+const isEmptyOrPlaceholderFullName = (currentName: string | null | undefined, email: string | null): boolean => {
+  if (!currentName) return true;
+  const trimmed = currentName.trim();
+  if (!trimmed) return true;
+  const lower = trimmed.toLowerCase();
+  if (lower === "apple user" || lower === "user" || lower === "khách hàng" || lower === "người dùng") {
+    return true;
+  }
+  if (email) {
+    const emailLower = email.trim().toLowerCase();
+    const localPart = emailLower.split("@")[0];
+    if (lower === emailLower || (localPart && lower === localPart)) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const writeAuditLogBestEffort = async (
+  eventType: AuthAuditEvent,
+  userId: string | null,
+  role: UserRole | null,
+  meta: RequestMeta,
+  metadata: Record<string, unknown> = {}
+): Promise<void> => {
+  try {
+    await writeAuditLog(eventType, userId, role, meta, metadata);
+  } catch (error) {
+    logger.warn("Bỏ qua lỗi ghi auth audit log", error);
+  }
+};
+
+const revokeSessionBestEffort = async (accessToken: string, userId: string): Promise<void> => {
+  try {
+    const adminAuth = supabaseAdmin.auth?.admin;
+    if (adminAuth && typeof adminAuth.signOut === "function") {
+      const { error } = await adminAuth.signOut(accessToken, "local");
+      if (error) {
+        logger.warn("Không thể thu hồi phiên của tài khoản bị chặn", { userId });
+      }
+    }
+  } catch (error) {
+    logger.warn("Lỗi thu hồi phiên của tài khoản bị chặn", { userId, error });
+  }
+};
+
+const startAppleOAuthFlow = async (
+  body: AppleOAuthStartBody,
+  meta: RequestMeta = { ipAddress: null, userAgent: null }
+): Promise<AppleOAuthStartResult> => {
+  const rawRedirectTo = body?.redirect_to ?? env.PUBLIC_SITE_URL;
+  if (!rawRedirectTo) {
+    throw new AppError("redirect_to is required for Apple OAuth", HTTP_STATUS.BAD_REQUEST, ERROR_CODES.VALIDATION_ERROR);
+  }
+
+  const redirectTo = assertAllowedOAuthRedirect(rawRedirectTo);
+
+  const { data, error } = await supabaseAuth.auth.signInWithOAuth({
+    provider: "apple",
+    options: {
+      redirectTo,
+      skipBrowserRedirect: true
+    }
+  });
+
+  if (error || !data?.url) {
+    throw new AppError("Không thể khởi tạo đăng nhập Apple", HTTP_STATUS.INTERNAL_SERVER_ERROR, ERROR_CODES.INTERNAL_SERVER_ERROR);
+  }
+
+  void meta;
+  return {
+    url: data.url,
+    provider: "apple"
+  };
+};
+
+const verifyAppleIdentityTokenFlow = async (
+  body: AppleVerifyBody,
+  meta: RequestMeta = { ipAddress: null, userAgent: null }
+): Promise<AppleVerifyResult> => {
+  const { data, error } = await supabaseAuth.auth.signInWithIdToken({
+    provider: "apple",
+    token: body.identity_token,
+    ...(body.nonce ? { nonce: body.nonce } : {})
+  });
+
+  if (error || !data?.user || !data?.session) {
+    await writeAuditLogBestEffort("LOGIN_FAILED", null, null, meta, {
+      provider: "apple",
+      reason: "INVALID_APPLE_ID_TOKEN"
+    });
+    throw authError("Token đăng nhập Apple không hợp lệ hoặc đã hết hạn", HTTP_STATUS.UNAUTHORIZED, ERROR_CODES.AUTH_INVALID_TOKEN);
+  }
+
+  const user = data.user;
+  const session = data.session;
+  const tokenEmail = user.email?.trim().toLowerCase() || null;
+
+  const { data: existingData, error: loadError } = await supabaseAdmin
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (loadError) handleSupabaseError(loadError, "Failed to load apple profile");
+
+  const existing = (existingData ?? null) as (Profile & { deleted_at?: string | null }) | null;
+
+  if (existing && (existing.status === "suspended" || existing.deleted_at != null)) {
+    await revokeSessionBestEffort(session.access_token, user.id);
+    await writeAuditLogBestEffort("LOGIN_FAILED", user.id, existing.role, meta, {
+      provider: "apple",
+      reason: existing.status === "suspended" ? "SUSPENDED" : "DELETED"
+    });
+    throw new AppError("Tài khoản đã bị tạm khóa", HTTP_STATUS.FORBIDDEN, ERROR_CODES.AUTH_FORBIDDEN);
+  }
+
+  if (tokenEmail && (!existing || existing.email?.trim().toLowerCase() !== tokenEmail)) {
+    const emailQuery = supabaseAdmin.from("profiles").select("id").eq("email", tokenEmail);
+    if (typeof emailQuery.neq === "function") {
+      const { data: emailOwner, error: emailOwnerError } = await emailQuery.neq("id", user.id).maybeSingle();
+      if (emailOwnerError) handleSupabaseError(emailOwnerError, "Failed to check apple email owner");
+      if (emailOwner && (emailOwner as { id?: string }).id !== user.id) {
+        throw new AppError(
+          "Email Apple này đã thuộc một tài khoản MIO khác. Vui lòng đăng nhập bằng tài khoản hiện có.",
+          HTTP_STATUS.CONFLICT,
+          ERROR_CODES.RESOURCE_CONFLICT
+        );
+      }
+    }
+  }
+
+  const resolvedEmail = tokenEmail ?? existing?.email?.trim().toLowerCase() ?? null;
+  const isPrivateRelay = isPrivateRelayEmail(resolvedEmail);
+  const requestedFullName = body.full_name?.trim() || null;
+  const userMetadata = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const metadataFullName = metadataText(userMetadata, "full_name", "name");
+  const lastLoginAt = new Date().toISOString();
+  const providerMetadata = compactObject({
+    auth_provider: "apple",
+    apple_email: resolvedEmail,
+    apple_is_private_relay: isPrivateRelay,
+    apple_full_name: requestedFullName ?? metadataFullName ?? undefined,
+    apple_email_verified: user.email_confirmed_at ? true : userMetadata.email_verified === true ? true : undefined
+  });
+
+  let profile: Profile & { deleted_at?: string | null };
+
+  if (!existing) {
+    const fallbackName = resolvedEmail && !isPrivateRelay ? resolvedEmail.split("@")[0] : null;
+    const initialFullName = requestedFullName ?? metadataFullName ?? fallbackName ?? "Apple user";
+
+    const { data: inserted, error: insertError } = await supabaseAdmin
+      .from("profiles")
+      .insert({
+        id: user.id,
+        role: "customer",
+        email: resolvedEmail,
+        full_name: initialFullName,
+        status: "active",
+        auth_provider: "apple",
+        last_login_at: lastLoginAt,
+        metadata: providerMetadata
+      })
+      .select("*")
+      .single();
+
+    if (insertError) handleSupabaseError(insertError, "Failed to create apple profile");
+    profile = inserted as Profile & { deleted_at?: string | null };
+  } else {
+    const updatePayload: Record<string, unknown> = {
+      auth_provider: "apple",
+      last_login_at: lastLoginAt,
+      metadata: {
+        ...(existing.metadata ?? {}),
+        ...providerMetadata
+      }
+    };
+
+    if (tokenEmail && !existing.email) {
+      updatePayload.email = tokenEmail;
+    }
+    if (requestedFullName && isEmptyOrPlaceholderFullName(existing.full_name, resolvedEmail)) {
+      updatePayload.full_name = requestedFullName;
+    } else if (!existing.full_name && metadataFullName) {
+      updatePayload.full_name = metadataFullName;
+    }
+
+    const { data: updated, error: updateError } = await supabaseAdmin
+      .from("profiles")
+      .update(updatePayload)
+      .eq("id", user.id)
+      .select("*")
+      .single();
+
+    if (updateError) handleSupabaseError(updateError, "Failed to update apple profile");
+    profile = updated as Profile & { deleted_at?: string | null };
+  }
+
+  if (profile.status === "suspended" || profile.deleted_at != null) {
+    await revokeSessionBestEffort(session.access_token, user.id);
+    await writeAuditLogBestEffort("LOGIN_FAILED", user.id, profile.role, meta, {
+      provider: "apple",
+      reason: profile.status === "suspended" ? "SUSPENDED" : "DELETED"
+    });
+    throw new AppError("Tài khoản đã bị tạm khóa", HTTP_STATUS.FORBIDDEN, ERROR_CODES.AUTH_FORBIDDEN);
+  }
+
+  if (profile.role === "customer") {
+    try {
+      await supabaseAdmin
+        .from("customer_profiles")
+        .update({ last_login_at: lastLoginAt })
+        .eq("profile_id", user.id);
+    } catch {
+      // Best-effort customer_profiles last_login_at sync
+    }
+  }
+
+  const context = await loadContext(user.id, profile.role);
+
+  await writeAuditLogBestEffort("LOGIN_SUCCESS", user.id, profile.role, meta, {
+    provider: "apple",
+    is_private_relay: isPrivateRelay
+  });
+
+  return {
+    user: {
+      id: user.id,
+      email: user.email ?? profile.email ?? "",
+      phone: user.phone ?? profile.phone ?? "",
+      created_at: user.created_at ?? ""
+    },
+    profile,
+    session: {
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+      expires_at: session.expires_at ?? null,
+      token_type: session.token_type ?? "bearer"
+    },
+    context,
+    is_private_relay: isPrivateRelay
+  };
 };
 
 const requestPhoneOtp = async (body: PhoneOtpRequestBody, meta: RequestMeta): Promise<PhoneOtpSentResult> => {
@@ -1663,6 +1926,14 @@ export const authService = {
 
   async completeFacebookOAuth(body: FacebookOAuthCallbackBody, meta: RequestMeta): Promise<AuthResult> {
     return completeFacebookOAuthCallback(body, meta);
+  },
+
+  async startAppleOAuth(body: AppleOAuthStartBody, meta: RequestMeta = { ipAddress: null, userAgent: null }): Promise<AppleOAuthStartResult> {
+    return startAppleOAuthFlow(body, meta);
+  },
+
+  async verifyAppleIdentityToken(body: AppleVerifyBody, meta: RequestMeta = { ipAddress: null, userAgent: null }): Promise<AppleVerifyResult> {
+    return verifyAppleIdentityTokenFlow(body, meta);
   },
 
   async requestPhoneOtp(body: PhoneOtpRequestBody, meta: RequestMeta): Promise<PhoneOtpSentResult> {

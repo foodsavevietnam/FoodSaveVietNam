@@ -49,6 +49,16 @@ export const googleOAuthStartBodySchema = z.object({
 
 export const facebookOAuthStartBodySchema = googleOAuthStartBodySchema;
 
+export const appleOAuthStartBodySchema = z.object({
+  redirect_to: z.string().trim().url().max(500).optional()
+}).strict();
+
+export const appleVerifyBodySchema = z.object({
+  identity_token: z.string().trim().min(20).max(8000),
+  nonce: z.string().trim().min(4).max(256).optional(),
+  full_name: z.string().trim().min(1).max(140).optional()
+}).strict();
+
 export const facebookOAuthCallbackBodySchema = z.object({
   access_token: z.string().trim().min(20),
   refresh_token: z.string().trim().min(20),
@@ -148,6 +158,8 @@ export type GoogleOtpRequestBody = z.infer<typeof googleOtpRequestBodySchema>;
 export type GoogleOtpVerifyBody = z.infer<typeof googleOtpVerifyBodySchema>;
 export type FacebookOAuthStartBody = z.infer<typeof facebookOAuthStartBodySchema>;
 export type FacebookOAuthCallbackBody = z.infer<typeof facebookOAuthCallbackBodySchema>;
+export type AppleOAuthStartBody = z.infer<typeof appleOAuthStartBodySchema>;
+export type AppleVerifyBody = z.infer<typeof appleVerifyBodySchema>;
 export type PhoneOtpRequestBody = z.infer<typeof phoneOtpRequestBodySchema>;
 export type PhoneOtpVerifyBody = z.infer<typeof phoneOtpVerifyBodySchema>;
 export type RegisterCustomerBody = z.infer<typeof registerCustomerBodySchema>;

@@ -8,7 +8,10 @@ import { AppConfigProvider } from "../src/context/AppConfigContext";
 import { AuthProvider, useAuth } from "../src/context/AuthContext";
 import { CartProvider } from "../src/context/CartContext";
 import { resolveDeepLinkRoute } from "../src/services/pushClient";
+import { registerVolunteerBackgroundLocationTask } from "../src/services/volunteerBackgroundGps";
 import { COLORS } from "../src/theme/tokens";
+
+registerVolunteerBackgroundLocationTask();
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -74,6 +77,7 @@ export default function RootLayout(): React.JSX.Element {
             >
               <Stack.Screen name="index" options={{ headerShown: false }} />
               <Stack.Screen name="(buyer)" options={{ headerShown: false }} />
+              <Stack.Screen name="(volunteer)" options={{ headerShown: false }} />
               <Stack.Screen name="(auth)/login" options={{ title: "Đăng nhập MIO" }} />
               <Stack.Screen name="(auth)/register" options={{ title: "Tạo tài khoản MIO" }} />
               <Stack.Screen name="account/delete" options={{ title: "Xóa tài khoản" }} />

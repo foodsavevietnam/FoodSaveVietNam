@@ -355,11 +355,11 @@ export default function BuyerProfileScreen(props?: BuyerProfileScreenProps) {
                   alignSelf: "flex-start",
                   paddingHorizontal: SPACING.md,
                   paddingVertical: 8,
-                  borderRadius: RADIUS.sm,
-                  backgroundColor: COLORS.brand
+                  borderRadius: RADIUS.full,
+                  backgroundColor: COLORS.surface
                 }}
               >
-                <Text style={{ color: COLORS.surface, fontWeight: "700", fontSize: 13 }}>
+                <Text style={{ color: COLORS.brandDark, fontWeight: "700", fontSize: 13 }}>
                   Đăng nhập / Đăng ký (Email, SĐT, Google, Apple)
                 </Text>
               </Pressable>
@@ -616,13 +616,15 @@ export default function BuyerProfileScreen(props?: BuyerProfileScreenProps) {
             </Text>
           </Pressable>
 
-          <Pressable
-            style={styles.dangerBtn}
-            onPress={() => router.push("/account/delete" as never)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.dangerBtnText}>Xóa tài khoản</Text>
-          </Pressable>
+          {isAuthenticated ? (
+            <Pressable
+              style={styles.dangerBtn}
+              onPress={() => router.push("/account/delete" as never)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.dangerBtnText}>Xóa tài khoản</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {/* Chuyển vai trò (sẵn sàng cho APP-5 Volunteer & APP-6 Partner) */}
@@ -633,17 +635,12 @@ export default function BuyerProfileScreen(props?: BuyerProfileScreenProps) {
           </Text>
           <View style={styles.roleRow}>
             <Pressable
-              style={styles.roleBtn}
-              onPress={() =>
-                Alert.alert(
-                  "Chế độ Tình nguyện viên (APP-5)",
-                  "Không gian nhận và giao thực phẩm quyên góp dành cho Tình nguyện viên sẽ mở ở bản cập nhật APP-5."
-                )
-              }
+              style={[styles.roleBtn, styles.roleBtnActive]}
+              onPress={() => router.push("/(volunteer)")}
               accessibilityRole="button"
             >
-              <Text style={styles.roleBtnTitle}>Tình nguyện viên</Text>
-              <Text style={styles.roleBtnTag}>APP-5</Text>
+              <Text style={styles.roleBtnTitle}>Chế độ Tình nguyện viên</Text>
+              <Text style={styles.roleBtnTag}>Mở ngay →</Text>
             </Pressable>
             <Pressable
               style={styles.roleBtn}
@@ -971,6 +968,10 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     padding: SPACING.md,
     gap: 4
+  },
+  roleBtnActive: {
+    backgroundColor: COLORS.brandLight,
+    borderColor: COLORS.brand
   },
   roleBtnTitle: {
     fontSize: 14,

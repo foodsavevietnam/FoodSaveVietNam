@@ -40,7 +40,7 @@ jobs:
         run: npm run check
 
       - name: Zero-dependency codebase linter
-        run: node scripts/lint-codebase.mjs
+        run: node System/scripts/lint-codebase.mjs
 
       - name: Unit & release tests
         run: npm test
@@ -87,7 +87,7 @@ jobs:
       - name: Verify SQL migrations, G-1 security & RPC smoke tests
         env:
           CI_DATABASE_URL: postgres://postgres:ci_password@localhost:5432/foodsave_ci
-        run: node scripts/ci-verify-sql.mjs
+        run: node System/scripts/ci-verify-sql.mjs
 
   e2e:
     name: Playwright E2E (Chromium)

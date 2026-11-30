@@ -1,0 +1,86 @@
+{
+  "user_agent": "FoodSaveResearchBot/0.2",
+  "notes": "Disabled minimal templates only. sources.json contains tested selectors; do not overwrite working config with this example.",
+  "browser_channel": "msedge",
+  "timeout_seconds": 30,
+  "delay_seconds": 2,
+  "sources": [
+    {
+      "source_id": "aeoneshop-system",
+      "chain": "AEON ESHOP",
+      "branch": "Toàn hệ thống - cần xác minh",
+      "enabled": false,
+      "notes": "Observed DataDome CAPTCHA; disabled.",
+      "listing_urls": ["https://aeoneshop.com/"],
+      "product_urls": [],
+      "product_link_selector": "",
+      "selectors": {}
+    },
+    {
+      "source_id": "winmart-store-1535",
+      "chain": "WinMart",
+      "branch": "storeCode=1535 (tên chi nhánh cần xác minh)",
+      "enabled": false,
+      "engine": "browser",
+      "store_code": "1535",
+      "branch_verified": false,
+      "allowed_hosts": ["winmart.vn"],
+      "listing_urls": ["https://winmart.vn/gia-sieu-re--c114?storeCode=1535"],
+      "product_urls": [],
+      "product_link_selector": "a[href*='/products/'][href*='storeCode=1535']",
+      "listing_ready_selector": "a[href*='/products/'][href*='storeCode=1535']",
+      "product_ready_selector": ".product-info .fs-15",
+      "selectors": {}
+    },
+    {
+      "source_id": "cooponline-system",
+      "chain": "Co.op Online",
+      "branch": "Toàn hệ thống - cần xác minh",
+      "enabled": false,
+      "engine": "http",
+      "listing_urls": ["https://cooponline.vn/c/rau-cu-trai-cay"],
+      "product_urls": [],
+      "product_link_selector": ".product-card a[sku][href*='--s']",
+      "selectors": {}
+    },
+    {
+      "source_id": "go-online-system",
+      "chain": "GO! Online",
+      "branch": "Toàn hệ thống - cần xác minh",
+      "enabled": false,
+      "engine": "browser",
+      "listing_urls": ["https://sieuthi-go.vn/categories/thit-heo-i.87"],
+      "product_urls": [],
+      "product_link_selector": "article a[href*='/product/']",
+      "listing_ready_selector": "article h2 a[href='{url}']",
+      "product_ready_selector": "section[aria-label='Thông tin giá bán']",
+      "selectors": {}
+    },
+    {
+      "source_id": "mm-mega-market-system",
+      "chain": "MM Mega Market",
+      "branch": "Toàn hệ thống - cần xác minh",
+      "enabled": false,
+      "engine": "browser",
+      "delay_seconds": 10,
+      "seed_url": "https://mmvietnam.com/",
+      "listing_urls": ["https://online.mmvietnam.com/category/dau-goi.html"],
+      "product_urls": [],
+      "product_link_selector": "a[href*='/product/']",
+      "listing_ready_selector": "a[href*='/product/']",
+      "product_ready_selector": "[class*='productFullDetail-module__finalPrice']",
+      "selectors": {}
+    },
+    {
+      "source_id": "bach-hoa-xanh-system",
+      "chain": "Bách Hóa Xanh",
+      "branch": "Toàn hệ thống - cần xác minh",
+      "enabled": false,
+      "notes": "Observed product-page network interruption; disabled.",
+      "listing_urls": ["https://www.bachhoaxanh.com/"],
+      "product_urls": [],
+      "product_link_selector": "",
+      "selectors": {}
+    }
+  ]
+}

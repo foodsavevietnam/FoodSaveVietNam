@@ -3,7 +3,8 @@ node_modules/
 dist/
 .netlify/
 .neon
-tests/.neon-browser-runtime/
+__pycache__/
+*.pyc
 
 # Environment files (never commit real keys)
 .env
@@ -33,18 +34,35 @@ Check-token.js
 playwright-report/
 test-results/
 
-# Temporary / AI workspace & backup artifacts
+# Temporary / AI sprint state
 .superpowers/
 _backup_*/
-Claude outputs/
+.sprint/task_board.json
+.sprint/logs/
+.sprint/.lock
+.sprint/board.html
+.sprint/STATUS.md
+.sprint/brief/
+.sprint/cards/
+.sprint/drafts/
+.sprint/plan.json
+.sprint/request.md
 
-# Mobile app (Expo / React Native)
-apps/mobile/node_modules/
-apps/mobile/.expo/
-apps/mobile/dist/
-apps/mobile/web-build/
-apps/mobile/*.jks
-apps/mobile/*.p8
-apps/mobile/*.p12
-apps/mobile/*.key
-apps/mobile/*.mobileprovision
+# Mobile App (Expo / React Native)
+App/node_modules/
+App/.expo/
+App/dist/
+App/web-build/
+App/*.jks
+App/*.p8
+App/*.p12
+App/*.key
+App/*.mobileprovision
+
+# Data Scraper virtualenv & cached raw HTML snapshots
+System/data-scraper/.venv/
+System/data-scraper/data/**/*.state/
+
+# Heavy binary media caches (kept locally in UI/)
+UI/screenshots/
+UI/capture-tool/assets/

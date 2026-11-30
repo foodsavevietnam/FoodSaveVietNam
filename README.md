@@ -1,91 +1,109 @@
-# MIO
+# 🌱 MIO (FoodSave Vietnam)
 
-Website MIO gồm các cổng người mua, cửa hàng, tổ chức từ thiện, tình nguyện viên và quản trị, cùng API Express / TypeScript và các tác vụ Netlify.
+**MIO** là nền tảng kết nối siêu thị, cửa hàng thực phẩm, người tiêu dùng, tổ chức từ thiện và tình nguyện viên nhằm giải cứu thực phẩm cận hạn với giá ưu đãi (nhãn 🟢 Xanh · 🟡 Vàng · 🔴 Đỏ) và điều phối quyên góp minh bạch cho cộng đồng.
 
-## Chạy tại máy
+- **Website đang vận hành:** https://makeitorganized.netlify.app
+- **Lộ trình & Kế hoạch tổng thể:** xem [`Plan/TASKS.md`](./Plan/TASKS.md)
 
-Từ thư mục này, dùng Node.js 20 trở lên:
+---
 
-```powershell
-node scripts/dev.mjs
+## 🗂️ Cấu trúc thư mục chuẩn
+
+Dự án được tổ chức gọn gàng thành **5 thư mục chức năng cốt lõi**, tách bạch rõ ràng từng thành phần để dễ tra cứu, bảo trì và mở rộng:
+
+```text
+D:\MIO\
+├── Plan\                        # 📋 Kế hoạch, Đặc tả thiết kế, Hướng dẫn & Báo cáo
+│   ├── TASKS.md                 # Lộ trình tổng thể 7 giai đoạn (Bảo mật, Scale, Admin, Mobile, Thanh toán)
+│   ├── specs\                   # Đặc tả thiết kế kỹ thuật (Admin Portal, Live Location...)
+│   ├── plans\                   # Kế hoạch triển khai chi tiết theo từng đợt
+│   ├── guides\                  # Hướng dẫn vận hành, cấu trúc mã nguồn, tham chiếu Backend & QA
+│   └── reports\                 # Tài liệu giới thiệu MIO, nội dung Marketing, phân tích nghiệp vụ & báo cáo
+│
+├── Web\                         # 🌐 Nền tảng Website & Backend API
+│   ├── FE\                      # Frontend Web (HTML các cổng, JS/CSS dùng chung, PWA, Cổng quản trị /admin/)
+│   │   ├── frontend\            # Thư viện JS/CSS dùng chung (Auth, Config, Order Flow, Live Data, Map, PWA...)
+│   │   ├── admin\               # Cổng quản trị mới `/admin/` (19 màn hình ES Modules thuần, cô lập bảo mật)
+│   │   └── icons\, images\, vendor\, .well-known\
+│   └── BE\                      # Backend API & Serverless
+│       ├── src\                 # Express + TypeScript (routes, controllers, services, schemas, core, middlewares...)
+│       └── functions\           # Netlify Serverless & Scheduled Cron (api.ts, automation-cron.ts...)
+│
+├── App\                         # 📱 Ứng dụng Di động iOS & Android (React Native + Expo Router)
+│   ├── app\                     # Màn hình ứng dụng: Người mua, Tình nguyện viên (volunteer), Đối tác (partner)
+│   ├── src\                     # Mô-đun nghiệp vụ Mobile (api, auth, cart, location, notifications, offline, storage...)
+│   └── tests\                   # 18 bộ kiểm thử Mobile độc lập (62 tests)
+│
+├── UI\                          # 🎨 Nhận diện Thương hiệu, Thiết kế Giao diện & Media
+│   ├── brand\                   # Logo chuẩn MIO (PNG trong suốt, bản gốc & hình nhận diện)
+│   ├── style-guide\             # Quy chuẩn màu sắc, phông chữ, phong cách hình ảnh & bối cảnh sản phẩm
+│   ├── screenshots\             # Bộ 104 ảnh chụp giao diện chuẩn hóa theo 5 nhóm vai trò
+│   ├── email-templates\         # Mẫu giao diện HTML email OTP tiếng Việt (Supabase / Brevo SMTP)
+│   ├── legacy-landing\          # Giao diện trang chủ cũ lưu đối chiếu kiểm thử
+│   └── capture-tool\            # Công cụ Playwright tự động chụp màn hình giao diện từ dữ liệu mẫu
+│
+└── System\                      # ⚙️ Hạ tầng Dữ liệu, Hợp đồng API, Kiểm thử & Công cụ Hệ thống
+    ├── database\                # 52 tệp SQL Migrations, RLS, RPCs, Seed & CI Bootstrap
+    ├── api-contract\            # Hợp đồng OpenAPI 3.1 (`openapi.json`) sinh tự động từ Zod schema
+    ├── scripts\                 # Scripts biên dịch, kiểm tra dự án, linter, máy chủ dev, sinh khóa, kiểm chứng SQL
+    ├── tests\
+    │   ├── unit\                # 36 bộ kiểm thử Unit, Integration, Bảo mật & Toàn vẹn SQL
+    │   └── e2e\                 # 21 bộ kiểm thử đầu-cuối Playwright Chromium
+    ├── automation\n8n\          # Workflows tự động hóa AI Marketing Fanpage 3 tầng dự phòng
+    ├── data-scraper\            # Công cụ thu thập dữ liệu sản phẩm siêu thị (Python + 1.000 SP chuẩn hóa)
+    └── sprint\                  # Công cụ điều phối Sprint đa tác tử (board.py, board_status.py, examples/)
 ```
 
-Mở **http://127.0.0.1:5500**. Không cần cài dependency để xem giao diện.
+---
 
-| Trang | Đường dẫn |
-| --- | --- |
-| Giới thiệu | `/` |
-| Người mua | `/FOODSAVE_USER.html` |
-| Ứng dụng PWA | `/FOODSAVE_APP.html` |
-| Cửa hàng | `/FOODSAVE_PARTNER.html` |
-| Tổ chức từ thiện | `/FOODSAVE_CHARITY.html` |
-| Tình nguyện viên | `/FOODSAVE_VOLUNTEER.html` |
-| Quản trị | `/ADMIN_FOODSAVE.html` |
-| Quản trị (cổng mới, đang thay dần) | `/admin/` |
-| Chính sách / điều khoản | `/chinh-sach.html`, `/dieu-khoan.html` |
+## 🚀 Khởi chạy nhanh
 
-Các đường dẫn ngắn `/nguoi-mua`, `/ung-dung`, `/doi-tac`, `/tu-thien`, `/tinh-nguyen`, `/quan-tri` chuyển hướng tới trang HTML tương ứng. Tên URL cũ được giữ vì mã giao diện dùng tên trang để xác định vai trò.
-
-Các đường dẫn demo gốc `/foodsave_partner`, `/foodsave_user`, `/foodsave_charity` cũng được hỗ trợ. Nội dung hiển thị sử dụng tên MIO và logo mới.
-
-Cổng cửa hàng và tổ chức từ thiện có chế độ demo từ mã nguồn gốc. Những cổng khác và các thao tác dữ liệu thật cần backend. Thư viện font, bản đồ và một số ảnh bên ngoài cần Internet.
-
-## API
-
-API nằm trong `src/`, sử dụng Express, TypeScript, Supabase và PostgreSQL. Khi chủ dự án đã cài dependency và cấu hình dịch vụ, chạy API riêng bằng:
+### 1. Chạy Website & Backend API tại máy (`Web/`)
+Yêu cầu **Node.js >= 20** (khuyến nghị **Node.js 22** theo `.nvmrc`).
 
 ```powershell
+# Cài đặt thư viện (nếu chưa có node_modules)
+npm install
+
+# Xem giao diện Web (phục vụ thư mục Web/FE tại http://127.0.0.1:5500)
+npm run dev
+
+# Chạy Backend Express API (http://127.0.0.1:8080, cần cấu hình tệp .env từ .env.example)
 npm run dev:api
+
+# Nối giao diện Web với Backend API đang chạy
+node System/scripts/dev.mjs --api-origin http://127.0.0.1:8080
 ```
 
-Sau đó khởi động giao diện với proxy:
+Các đường dẫn tắt trên trình duyệt khi chạy `npm run dev`:
+- `/` → Trang chủ giới thiệu (`index.html`)
+- `/nguoi-mua` → Cổng Người mua (`FOODSAVE_USER.html`)
+- `/ung-dung` → Ứng dụng PWA (`FOODSAVE_APP.html`)
+- `/doi-tac` → Cổng Cửa hàng / Đối tác (`FOODSAVE_PARTNER.html`)
+- `/tu-thien` → Cổng Tổ chức từ thiện (`FOODSAVE_CHARITY.html`)
+- `/tinh-nguyen` → Cổng Tình nguyện viên (`FOODSAVE_VOLUNTEER.html`)
+- `/admin` → Cổng Quản trị mới 19 màn hình (`admin/index.html`, thêm `?demo=1` để xem dữ liệu mẫu)
 
+### 2. Chạy Ứng dụng Di động (`App/`)
 ```powershell
-node scripts/dev.mjs --api-origin http://127.0.0.1:8080
+cd App
+npm install
+npm start          # Mở Expo DevTools (nhấn a cho Android, i cho iOS)
+npm test           # Chạy bộ kiểm thử Mobile
 ```
 
-Giao diện gọi `/api/v1` trên cùng origin. Máy chủ preview chuyển tiếp các yêu cầu này tới API được chỉ định. Khi chưa cấu hình proxy, API trả thông báo 503 rõ ràng. Khi xuất bản Netlify, redirect `/api/v1/*` đưa yêu cầu vào Netlify Function.
-
-Có thể cấu hình API riêng bằng `window.FOODSAVE_API_BASE` hoặc thẻ `meta[name="foodsave-api-base"]` trước khi nạp `frontend/foodsave-config.js`. Không đặt thông tin bí mật trong mã giao diện.
-
-## Lệnh dự án
-
-| Lệnh | Mục đích |
-| --- | --- |
-| `npm run dev` | Chạy giao diện tại cổng 5500 |
-| `npm run check` | Kiểm tra cú pháp, liên kết và tài nguyên PWA |
-| `npm test` | Kiểm thử preview và cấu hình giao diện |
-| `npm run dev:api` | Biên dịch và chạy API đã cấu hình |
-| `npm run typecheck` | Kiểm tra kiểu TypeScript của API |
-| `npm run build` | Biên dịch API |
-| `npm run test:order` | Bộ kiểm thử đơn hàng hiện có |
-
-Các lệnh API cần dependency riêng của dự án. Không cần chạy chúng để xem giao diện demo.
-
-## Netlify
-
-Sử dụng `VC_FOOODSAVE` làm **base directory** khi kết nối kho Git từ thư mục `MIO`. Cấu hình nằm trong `netlify.toml`: publish `public`, functions `netlify/functions`, build `npm run check`. Nếu kho Git bắt đầu ngay tại `VC_FOOODSAVE`, để trống base directory.
-
-Các biến cấu hình dịch vụ do chủ dự án thiết lập trên môi trường triển khai. Chỉ nội dung trong `public/` được xuất bản dưới dạng tệp tĩnh.
-
-## Logo MIO
-
-`public/icons/mio-logo.jpg` là bản sao logo được cung cấp. Logo vuông dùng trong giao diện là `mio-logo-square.png`; các icon cài ứng dụng được chuẩn hoá từ cùng hình gốc. Để tạo lại các icon trên Windows:
-
+### 3. Chạy Bộ Kiểm thử Toàn Hệ thống (`System/`)
 ```powershell
-node scripts/make-icons.js
+npm run test:ci                                                  # Toàn bộ kiểm tra kiểu, cấu trúc, lint, OpenAPI & 440+ unit/integration tests
+npm run test:mobile                                              # 62 kiểm thử Mobile App
+npm run test:e2e                                                 # 284 kiểm thử giao diện Playwright E2E
+node System/automation/n8n/test-tiers.js                         # Kiểm thử logic 3 tầng AI Marketing n8n
+.\System\data-scraper\.venv\Scripts\python.exe -m unittest discover -s System\data-scraper\tests -v
 ```
 
-Thay logo gốc tại `public/icons/mio-logo.jpg` trước khi chạy lệnh. Công cụ giữ nguyên hình gốc, căn logo trên nền trắng và thêm khoảng cách phù hợp cho icon PWA.
+---
 
-## Tài liệu
-
-- [Neon Postgres + Realtime](docs/NEON_SETUP.md)
-- [Cấu trúc dự án và phiên bản giao diện](docs/PROJECT_STRUCTURE.md)
-- [Mô tả chức năng](docs/MO_TA_CHUC_NANG_GIAO_DIEN_MIO.md)
-- [Thử ứng dụng người mua](docs/HUONG_DAN_THU_APP_NGUOI_MUA.md)
-- [Yêu cầu PWA](docs/YEU_CAU_APP_NGUOI_MUA_PWA.md)
-- [Yêu cầu quy trình đơn hàng](docs/YEU_CAU_QUY_TRINH_DON_HANG_PWA.md)
-- [Tài liệu backend trước khi tổ chức lại](docs/BACKEND_REFERENCE.md)
-
-Tài liệu backend tham khảo được giữ lại để bảo toàn thông tin. Các đường dẫn và lệnh chạy hiện hành nằm trong README này và tài liệu cấu trúc.
+## 🧩 Nguyên tắc mở rộng
+1. **Thêm API mới:** khai báo schema Zod tại `Web/BE/src/schemas/`, logic tại `Web/BE/src/services/`, route tại `Web/BE/src/routes/`, sau đó chạy `npm run gen:openapi` để đồng bộ sang `System/api-contract/openapi.json` cho `App/` và `Web/FE/`.
+2. **Thêm Migration SQL:** tạo tệp đánh số tiếp theo trong nhóm nghiệp vụ tương ứng tại `System/database/<Nhóm>/`, bọc `BEGIN; SET LOCAL lock_timeout = '5s'; ... COMMIT;` và kèm hướng dẫn hoàn tác ở cuối tệp.
+3. **Thêm màn hình Quản trị:** tạo module trong `Web/FE/admin/screens/`, khai báo vào `manifest.js` và `System/scripts/check-project.mjs` (tuân thủ quy tắc cô lập `core/auth.js` và `core/poll.js`).

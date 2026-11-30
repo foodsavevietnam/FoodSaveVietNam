@@ -3,7 +3,7 @@
     "target": "ES2022",
     "module": "Node16",
     "lib": ["ES2022"],
-    "rootDir": "src",
+    "rootDir": "Web/BE/src",
     "outDir": "dist",
     "strict": true,
     "esModuleInterop": true,
@@ -16,6 +16,6 @@
     "exactOptionalPropertyTypes": true,
     "types": ["node", "express"]
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts"],
+  "include": ["Web/BE/src/**/*.ts", "Web/BE/src/**/*.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

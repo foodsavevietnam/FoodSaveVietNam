@@ -1,0 +1,720 @@
+{
+  "name": "FoodSave · Fanpage cửa hàng · AI đăng bài (3 tầng)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "foodsave-promote",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000001",
+      "name": "Nhận lệnh từ FoodSave",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "foodsave-promote-webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"accepted\": true } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000002",
+      "name": "Trả lời ngay",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== SỬA CÁC DÒNG NÀY RỒI LƯU (không dán token vào chat hay Git) =====\nconst CONFIG = {\n  API: 'https://foodsavevn.netlify.app/api/v1', // địa chỉ API của FoodSave (KHÔNG phải localhost khi dùng n8n Cloud)\n  SECRET: 'DAN_N8N_SECRET_VAO_DAY',                        // trùng N8N_SECRET trong .env / biến môi trường Netlify\n  DEFAULT_PAGE_ID: 'DAN_MA_FANPAGE_MAC_DINH',              // dùng khi cửa hàng chưa nhập mã Fanpage\n  // Mỗi Fanpage một token. Khóa là mã Fanpage.\n  PAGE_TOKENS: {\n    'DAN_MA_FANPAGE_CUA_HANG': 'DAN_TOKEN_VAO_DAY'\n  },\n  OVERLAY: true // false = không chèn chữ lên ảnh AI\n};\n// =======================================================================\n\nconst input = $input.first().json;\nconst body = input.body || input;\nconst headers = input.headers || {};\nif (CONFIG.SECRET && headers['x-n8n-secret'] !== CONFIG.SECRET) throw new Error('Sai mật khẩu x-n8n-secret');\n\nconst money = (n) => String(Math.round(Number(n) || 0)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.') + 'đ';\nconst store = body.store || {};\nconst product = body.product || {};\nconst content = body.content || {};\nconst label = product.label || 'yellow';\nconst reminder = body.variant === 'reminder';\nconst pageId = store.facebook_page_id || CONFIG.DEFAULT_PAGE_ID;\nconst useAi = Boolean(body.ai && body.ai.enabled) && !reminder && (label === 'red' || label === 'yellow');\n\nconst price = money(product.price_vnd);\nconst original = Number(product.original_price_vnd) > Number(product.price_vnd) ? money(product.original_price_vnd) : '';\nconst time = String(product.deadline_text || '').split(' ')[0];\nconst groupText = { cooked: 'đồ nấu chín / bánh tươi (nhấn mạnh giờ lấy trong hôm nay)', fresh: 'rau củ, thịt cá, sữa tươi (nhấn mạnh hạn dùng theo ngày)', packaged: 'đồ đóng gói (nhấn mạnh mức giảm và hạn dùng còn đủ)' }[product.food_group] || 'thực phẩm';\nconst tone = label === 'red' ? 'KHẨN, giải cứu gấp: sắp hết hạn, kêu gọi đến mua ngay' : 'nhẹ nhàng, thân thiện: hôm nay giá mềm, không dùng chữ \"giải cứu gấp\"';\nconst linkOk = /^https:/.test(product.url || '');\n\nconst facts = [\n  `Tên cửa hàng: ${store.name}`,\n  `Địa chỉ ngắn: ${store.address || ''}`,\n  `Món: ${product.name}`,\n  `Nhóm hàng: ${groupText}`,\n  `Giá mới: ${price}`,\n  original ? `Giá cũ: ${original}` : '',\n  `Mức giảm: ${product.discount_percent}%`,\n  `Lấy trước: ${product.deadline_text}`,\n  linkOk ? `Link đặt hàng: ${product.url}` : ''\n].filter(Boolean).join('\\n');\n\nconst captionPrompt = [\n  'Bạn viết bài đăng Facebook tiếng Việt cho một cửa hàng đang bán giải cứu thực phẩm gần hết hạn trên ứng dụng FoodSave.',\n  'DỮ KIỆN CỐ ĐỊNH (giữ nguyên từng con số, KHÔNG được sửa, thêm hoặc bịa số liệu):',\n  facts,\n  `Giọng điệu: ${tone}.`,\n  'Quy tắc: thân thiện, emoji vừa phải, 5–7 dòng, tiêu đề và giờ lấy nằm ở 2–3 dòng đầu, hashtag 3–5 cái (có #FoodSave).',\n  'TUYỆT ĐỐI KHÔNG nhắc số lượng tồn kho (không viết \"còn N phần\"). KHÔNG ghi \"ảnh minh hoạ\". Nêu rõ khách tự đến cửa hàng nhận.',\n  linkOk ? 'Gắn đúng link đặt hàng ở trên, chỉ một link.' : 'Không gắn link.',\n  'Chỉ trả về nội dung bài đăng, không giải thích.'\n].join('\\n');\n\nconst brand = store.brand_color ? `Tông màu thương hiệu cửa hàng: ${store.brand_color}.` : (label === 'red' ? 'Tông ấm đỏ cam, cảm giác khẩn trương.' : 'Tông vàng ấm, tươi sáng.');\nconst imagePrompt = [\n  `Tạo ảnh nền quảng cáo kiểu poster đồ ăn cho món \"${product.name}\" (${groupText}).`,\n  'Món ăn nổi bật, nhìn ngon, ánh sáng đẹp, nền sạch.',\n  brand,\n  'Chừa trống khoảng 25% phía dưới và góc trên bên trái để chèn chữ sau.',\n  'TUYỆT ĐỐI KHÔNG vẽ chữ, chữ số, logo, hình mờ hay watermark trong ảnh. Nếu có ảnh gốc đi kèm, giữ nhận diện món như ảnh gốc.'\n].join('\\n');\n\nreturn [{\n  json: {\n    mode: 'store',\n    useAi,\n    overlayEnabled: CONFIG.OVERLAY,\n    label,\n    pageId,\n    pageToken: CONFIG.PAGE_TOKENS[pageId] || '',\n    postLogId: body.post_log_id || null,\n    callbackUrl: CONFIG.API + '/marketing/callback',\n    secret: CONFIG.SECRET,\n    imageUrl: reminder ? '' : (product.image_url || ''),\n    fallbackCaption: content.facebook,\n    captionPrompt,\n    imagePrompt,\n    mustContain: [price, time].filter(Boolean),\n    link: linkOk ? product.url : '',\n    overlay: {\n      title: store.name,\n      badge: `GIẢM ${product.discount_percent}%`,\n      line1: price,\n      line2: `Lấy trước ${product.deadline_text}`\n    }\n  }\n}];\n"
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000003",
+      "name": "Chuẩn bị",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.imageUrl }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "orig"
+            }
+          }
+        }
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000004",
+      "name": "Tải ảnh gốc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Dựng yêu cầu gửi Gemini (caption + ảnh) và mã hóa ảnh gốc\n// ===== TÊN MODEL GEMINI: chỉ sửa ở đây khi Google đổi tên (node Gemini đọc từ đây) =====\nconst CONFIG = {\n  MODEL_TEXT: 'gemini-2.5-flash',        // viết caption\n  MODEL_IMAGE: 'gemini-2.5-flash-image'  // tạo ảnh nền\n};\n// ==========================================================================================\nconst ctx = $('Chuẩn bị').first().json;\nconst item = $input.first();\nlet origB64 = '';\nlet mime = 'image/jpeg';\nif (item.binary && item.binary.orig) {\n  const buf = await this.helpers.getBinaryDataBuffer(0, 'orig');\n  origB64 = buf.toString('base64');\n  mime = item.binary.orig.mimeType || mime;\n}\nconst captionRequest = {\n  contents: [{ parts: [{ text: ctx.captionPrompt }] }],\n  generationConfig: { temperature: 0.6, maxOutputTokens: 600, thinkingConfig: { thinkingBudget: 0 } } // tắt \"suy nghĩ\" để caption không bị cắt\n};\nconst imageParts = [{ text: ctx.imagePrompt }];\nif (origB64) imageParts.unshift({ inline_data: { mime_type: mime, data: origB64 } });\nconst imageRequest = {\n  contents: [{ parts: imageParts }],\n  generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }\n};\nreturn [{ json: { ...ctx, origB64, origMime: mime, captionRequest, imageRequest, modelText: CONFIG.MODEL_TEXT, modelImage: CONFIG.MODEL_IMAGE } }];\n"
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000005",
+      "name": "Dựng yêu cầu AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "a1f0c0de-0000-4000-8000-000000000006",
+              "leftValue": "={{ $json.useAi }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000007",
+      "name": "Dùng AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        960,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.modelText }}:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.captionRequest) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000008",
+      "name": "Gemini · viết caption",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        -80
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DAN_ID_CREDENTIAL_GEMINI",
+          "name": "Gemini API key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Dựng yêu cầu AI').first().json.modelImage }}:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Dựng yêu cầu AI').first().json.imageRequest) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000009",
+      "name": "Gemini · tạo ảnh nền",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        -80
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DAN_ID_CREDENTIAL_GEMINI",
+          "name": "Gemini API key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tầng 1 (AI): kiểm tra kết quả Gemini. Không đạt thì dùng caption mẫu (tầng 2). Ảnh AI chỉ dùng khi caption AI đạt.\nconst ctx = $('Dựng yêu cầu AI').first().json;\nconst capRes = $('Gemini · viết caption').first().json || {};\nconst imgRes = $('Gemini · tạo ảnh nền').first().json || {};\n\nlet caption = '';\nlet tier = 'template';\ntry {\n  const text = capRes.candidates[0].content.parts.map((p) => p.text || '').join('').trim();\n  const stockMention = /còn\\s+\\d+\\s*(phần|suất|sản phẩm|món|cái|hộp)/i.test(text);\n  const fakeTag = /minh\\s*h[oọ]a/i.test(text);\n  const hasNumbers = (ctx.mustContain || []).every((x) => text.includes(x));\n  if (text.length > 30 && hasNumbers && !stockMention && !fakeTag) {\n    caption = text;\n    tier = 'ai';\n  }\n} catch (e) { /* dùng caption mẫu */ }\nif (!caption) caption = ctx.fallbackCaption;\nif (tier === 'ai' && ctx.link && !caption.includes(ctx.link)) caption += `\\n👉 ${ctx.link}`;\n\nlet imgB64 = ctx.origB64 || '';\nlet mime = ctx.origMime || 'image/jpeg';\nlet aiImage = false;\nif (tier === 'ai') {\n  try {\n    const parts = imgRes.candidates[0].content.parts;\n    const part = parts.find((p) => p.inlineData || p.inline_data);\n    const data = part && (part.inlineData || part.inline_data);\n    if (data && data.data) { imgB64 = data.data; mime = data.mimeType || data.mime_type || 'image/png'; aiImage = true; }\n  } catch (e) { /* giữ ảnh gốc */ }\n}\n\nconst out = { json: { ...ctx, caption, tier, aiImage, imgB64, imgMime: mime } };\ndelete out.json.origB64; delete out.json.captionRequest; delete out.json.imageRequest;\nif (imgB64) {\n  out.binary = { data: await this.helpers.prepareBinaryData(Buffer.from(imgB64, 'base64'), aiImage ? 'poster.png' : 'goc.jpg', mime) };\n}\nreturn [out];\n"
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000010",
+      "name": "Gộp kết quả AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tầng 2 (mẫu): dùng caption mẫu của FoodSave + ảnh gốc, không gọi AI\nconst ctx = $('Dựng yêu cầu AI').first().json;\nconst out = { json: { ...ctx, caption: ctx.fallbackCaption, tier: 'template', aiImage: false, imgB64: ctx.origB64 || '', imgMime: ctx.origMime || 'image/jpeg' } };\ndelete out.json.origB64; delete out.json.captionRequest; delete out.json.imageRequest;\nif (ctx.origB64) {\n  out.binary = { data: await this.helpers.prepareBinaryData(Buffer.from(ctx.origB64, 'base64'), 'goc.jpg', ctx.origMime || 'image/jpeg') };\n}\nreturn [out];\n"
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000011",
+      "name": "Dùng caption mẫu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "a1f0c0de-0000-4000-8000-000000000012",
+              "leftValue": "={{ $json.tier === \"ai\" && $json.aiImage && $json.overlayEnabled }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000013",
+      "name": "Chèn chữ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "multiStep",
+        "operations": {
+          "operations": [
+            {
+              "operation": "resize",
+              "width": 1080,
+              "height": 1080,
+              "resizeOption": "ignoreAspectRatio"
+            },
+            {
+              "operation": "draw",
+              "primitive": "rectangle",
+              "color": "#10281c",
+              "startPositionX": 0,
+              "startPositionY": 850,
+              "endPositionX": 1080,
+              "endPositionY": 1080,
+              "cornerRadius": 0
+            },
+            {
+              "operation": "text",
+              "text": "={{ $('Gộp kết quả AI').first().json.overlay.title }}",
+              "fontSize": 46,
+              "fontColor": "#ffffff",
+              "positionX": 48,
+              "positionY": 80,
+              "lineLength": 30
+            },
+            {
+              "operation": "text",
+              "text": "={{ $('Gộp kết quả AI').first().json.overlay.badge }}",
+              "fontSize": 96,
+              "fontColor": "#fde047",
+              "positionX": 48,
+              "positionY": 200,
+              "lineLength": 20
+            },
+            {
+              "operation": "text",
+              "text": "={{ $('Gộp kết quả AI').first().json.overlay.line1 }}",
+              "fontSize": 54,
+              "fontColor": "#ffffff",
+              "positionX": 48,
+              "positionY": 930,
+              "lineLength": 38
+            },
+            {
+              "operation": "text",
+              "text": "={{ $('Gộp kết quả AI').first().json.overlay.line2 }}",
+              "fontSize": 38,
+              "fontColor": "#d1fae5",
+              "positionX": 48,
+              "positionY": 1020,
+              "lineLength": 48
+            }
+          ]
+        },
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000014",
+      "name": "Chèn chữ lên ảnh",
+      "type": "n8n-nodes-base.editImage",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        -80
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Chốt ảnh cuối cùng. Nếu bước chèn chữ lỗi (mất ảnh) thì dùng lại ảnh trước khi chèn chữ.\nconst src = $('Gộp kết quả AI').isExecuted ? $('Gộp kết quả AI').first().json : $('Dùng caption mẫu').first().json;\nconst item = $input.first();\nconst json = { ...src };\nconst b64 = json.imgB64;\ndelete json.imgB64;\nlet bin = item.binary && item.binary.data ? item.binary.data : null;\nif (!bin && b64) {\n  bin = await this.helpers.prepareBinaryData(Buffer.from(b64, 'base64'), 'poster.png', json.imgMime || 'image/png');\n}\njson.hasImage = Boolean(bin);\nconst out = { json };\nif (bin) out.binary = { data: bin };\nreturn [out];\n"
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000015",
+      "name": "Chốt ảnh",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "a1f0c0de-0000-4000-8000-000000000016",
+              "leftValue": "={{ $json.hasImage }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000017",
+      "name": "Có ảnh?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.pageId + '/photos' }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "source",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $json.caption }}"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $json.pageToken }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000018",
+      "name": "Đăng ảnh lên Fanpage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        -60
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "a1f0c0de-0000-4000-8000-000000000019",
+              "leftValue": "={{ !!$json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000020",
+      "name": "Đăng ảnh thành công?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v21.0/' + $('Chốt ảnh').first().json.pageId + '/feed' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: $('Chốt ảnh').first().json.caption, access_token: $('Chốt ảnh').first().json.pageToken }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000021",
+      "name": "Đăng chữ lên Fanpage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gom kết quả đăng Facebook để báo về FoodSave\nconst c = $('Chốt ảnh').first().json;\nconst photo = $('Đăng ảnh lên Fanpage').isExecuted ? $('Đăng ảnh lên Fanpage').first().json : null;\nconst text = $('Đăng chữ lên Fanpage').isExecuted ? $('Đăng chữ lên Fanpage').first().json : null;\nconst res = text && text.id ? text : (photo && photo.id ? photo : null);\nconst ok = Boolean(res);\nconst pick = (r) => (r && r.error ? (r.error.message || JSON.stringify(r.error)) : '');\nconst error = ok ? '' : String(pick(text) || pick(photo) || 'Facebook từ chối bài đăng').slice(0, 400);\nconst id = ok ? String(res.post_id || res.id) : '';\nreturn [{\n  json: {\n    post_log_id: c.postLogId,\n    callbackUrl: c.callbackUrl,\n    status: ok ? 'posted' : 'failed',\n    tier: c.tier,\n    external_id: id,\n    external_url: ok ? 'https://www.facebook.com/' + id : '',\n    error\n  }\n}];\n"
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000022",
+      "name": "Chuẩn bị báo cáo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ post_log_id: $json.post_log_id, status: $json.status, tier: $json.tier, external_id: $json.external_id || undefined, external_url: $json.external_url || undefined, error: $json.error || undefined }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a1f0c0de-0000-4000-8000-000000000023",
+      "name": "Báo kết quả về FoodSave",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        40
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "DAN_ID_CREDENTIAL_FOODSAVE",
+          "name": "FoodSave n8n secret"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Nhận lệnh từ FoodSave": {
+      "main": [
+        [
+          {
+            "node": "Trả lời ngay",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chuẩn bị",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuẩn bị": {
+      "main": [
+        [
+          {
+            "node": "Tải ảnh gốc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tải ảnh gốc": {
+      "main": [
+        [
+          {
+            "node": "Dựng yêu cầu AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dựng yêu cầu AI": {
+      "main": [
+        [
+          {
+            "node": "Dùng AI?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dùng AI?": {
+      "main": [
+        [
+          {
+            "node": "Gemini · viết caption",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dùng caption mẫu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini · viết caption": {
+      "main": [
+        [
+          {
+            "node": "Gemini · tạo ảnh nền",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini · tạo ảnh nền": {
+      "main": [
+        [
+          {
+            "node": "Gộp kết quả AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gộp kết quả AI": {
+      "main": [
+        [
+          {
+            "node": "Chèn chữ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dùng caption mẫu": {
+      "main": [
+        [
+          {
+            "node": "Chèn chữ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chèn chữ?": {
+      "main": [
+        [
+          {
+            "node": "Chèn chữ lên ảnh",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chốt ảnh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chèn chữ lên ảnh": {
+      "main": [
+        [
+          {
+            "node": "Chốt ảnh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chốt ảnh": {
+      "main": [
+        [
+          {
+            "node": "Có ảnh?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Có ảnh?": {
+      "main": [
+        [
+          {
+            "node": "Đăng ảnh lên Fanpage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Đăng chữ lên Fanpage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đăng ảnh lên Fanpage": {
+      "main": [
+        [
+          {
+            "node": "Đăng ảnh thành công?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đăng ảnh thành công?": {
+      "main": [
+        [
+          {
+            "node": "Chuẩn bị báo cáo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Đăng chữ lên Fanpage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Đăng chữ lên Fanpage": {
+      "main": [
+        [
+          {
+            "node": "Chuẩn bị báo cáo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chuẩn bị báo cáo": {
+      "main": [
+        [
+          {
+            "node": "Báo kết quả về FoodSave",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

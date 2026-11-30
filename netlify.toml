@@ -1,7 +1,7 @@
 [build]
   command = "npm run build && npm run check"
-  publish = "public"
-  functions = "netlify/functions"
+  publish = "Web/FE"
+  functions = "Web/BE/functions"
 
 [build.environment]
   NODE_VERSION = "22"

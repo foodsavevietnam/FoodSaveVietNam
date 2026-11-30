@@ -1,6 +1,6 @@
 # Cấu trúc dự án MIO (FoodSave Vietnam)
 
-Toàn bộ dự án trong `D:\MIO` được quy hoạch thành **5 phân khu chuẩn** (`Plan`, `Web`, `App`, `UI`, `System`) giúp dễ đọc, dễ bảo trì, không chồng chéo và sẵn sàng mở rộng quy mô lớn.
+Toàn bộ dự án trong `D:\MIO` được quy hoạch gọn thành **5 phân khu chuẩn** (`Plan`, `Web`, `App`, `UI`, `System`), chỉ giữ lại các tệp thực sự vận hành để dễ hiểu, không xung đột và dễ mở rộng.
 
 ## 1. Phân khu `Web/` — Nền tảng Website & Backend API
 
@@ -27,21 +27,18 @@ Các tệp bản nháp/thử nghiệm hậu tố cũ đã được gỡ bỏ và
 
 ### Backend API: `Web/BE/`
 - `Web/BE/src/`: mã nguồn Express + TypeScript (`config/`, `constants/`, `controllers/`, `core/`, `middlewares/`, `neon/`, `realtime/`, `routes/`, `schemas/`, `services/`, `types/`, `utils/`). Biên dịch ra `dist/` qua `tsconfig.json`.
-- `Web/BE/functions/`: điểm vào Netlify Serverless & Scheduled Functions (`api.ts`, `automation-cron.ts`, `label-automation.ts`, `order-automation.ts`).
+- `Web/BE/functions/`: điểm vào Netlify Serverless (`api.ts`) và tác vụ định kỳ hợp nhất 15 phút (`automation-cron.ts`).
 
 ## 2. Phân khu `App/` — Ứng dụng Di động Native (iOS & Android)
 Dự án React Native + Expo Router + TypeScript độc lập hoàn toàn với Web:
 - `App/app/`: màn hình định tuyến theo 3 chế độ (Người mua, Tình nguyện viên `volunteer`, Quầy đối tác `partner`).
-- `App/src/`: các lớp `api/`, `auth/`, `cart/`, `components/`, `config/`, `location/`, `notifications/`, `offline/`, `storage/`, `theme/`.
-- `App/tests/`: 18 bộ kiểm thử Mobile độc lập (`npm --prefix App test`).
+- `App/src/`: các lớp `api/`, `auth/`, `components/`, `context/`, `services/`, `theme/`, `types/`.
+- `App/tests/`: 18 bộ kiểm thử Mobile độc lập (`npm run test:mobile`).
 
-## 3. Phân khu `UI/` — Thiết kế, Thương hiệu & Tài nguyên Giao diện
-- `UI/brand/`: bộ logo chuẩn MIO (`mio-logo-full.png`, `mio-logo-square.png`, `logo-moi.jpg`).
-- `UI/style-guide/`: quy chuẩn màu sắc, phông chữ, phong cách hình ảnh và bối cảnh sản phẩm (`02_BOI_CANH_MIO.md`, `06_PHONG_CACH.md`).
-- `UI/screenshots/`: bộ 104 ảnh chụp màn hình chuẩn hóa theo từng vai trò.
+## 3. Phân khu `UI/` — Thương hiệu, Mẫu Email & Đối chiếu Giao diện
+- `UI/brand/`: logo chuẩn MIO (`mio-logo-full.png`, `mio-logo-square.png`).
 - `UI/email-templates/`: mẫu HTML email OTP tiếng Việt (`otp-email.html`).
-- `UI/legacy-landing/`: bản lưu giao diện trang chủ cũ phục vụ kiểm thử đối chiếu.
-- `UI/capture-tool/`: công cụ Playwright tự động chụp bộ ảnh giao diện từ dữ liệu mẫu cô lập.
+- `UI/legacy-landing/`: bản tham chiếu trang chủ phục vụ kiểm thử E2E (`homepage.spec.mjs`).
 
 ## 4. Phân khu `System/` — Hạ tầng Dữ liệu, Hợp đồng API, Kiểm thử & Vận hành
 - `System/database/`: toàn bộ SQL migrations phân nhóm theo nghiệp vụ (`User`, `Seller`, `Charity`, `Orders`, `Product`, `Admin`, `Seed`, `Neon`, `CI`).
@@ -49,11 +46,11 @@ Dự án React Native + Expo Router + TypeScript độc lập hoàn toàn với 
 - `System/scripts/`: công cụ biên dịch, kiểm tra tính toàn vẹn (`check-project.mjs`), linter (`lint-codebase.mjs`), máy chủ preview (`dev.mjs`), sinh khóa và kiểm chứng SQL CI.
 - `System/tests/unit/` & `System/tests/e2e/`: toàn bộ kiểm thử đơn vị, tích hợp, bảo mật và Playwright E2E.
 - `System/automation/n8n/`: workflows tự động hóa AI Marketing Fanpage 3 tầng dự phòng.
-- `System/data-scraper/`: bộ thu thập dữ liệu sản phẩm siêu thị (Python) cùng tập dữ liệu chuẩn `bulk-1000-20261116-v2`.
-- `System/sprint/`: bộ công cụ điều phối Sprint (`board.py`, `board_status.py`, `examples/`).
+- `System/data-scraper/`: bộ thu thập dữ liệu sản phẩm siêu thị (Python) cùng tập dữ liệu CSV chuẩn `bulk-1000-20261116-v2` (1.000 sản phẩm).
+- `System/sprint/`: công cụ điều phối Sprint (`board.py`, `board_status.py`).
 
-## 5. Phân khu `Plan/` — Kế hoạch, Đặc tả & Tài liệu Nghiệp vụ
+## 5. Phân khu `Plan/` — Kế hoạch, Đặc tả & Tài liệu
 - `Plan/TASKS.md`: kế hoạch tổng thể 7 giai đoạn sửa lỗi, vận hành và mở rộng hệ thống.
-- `Plan/specs/` & `Plan/plans/`: đặc tả thiết kế kỹ thuật và kế hoạch triển khai theo từng đợt.
-- `Plan/guides/`: tài liệu hướng dẫn quản trị, kiểm thử PWA, tham chiếu backend và cấu trúc dự án.
+- `Plan/specs/`: đặc tả thiết kế kỹ thuật hiện hành (`Admin Portal`, `Live Location`).
+- `Plan/guides/`: tài liệu hướng dẫn cấu trúc, tham chiếu Backend và checklist QA.
 - `Plan/reports/`: tài liệu giới thiệu dự án, tính năng marketing, phân tích nghiệp vụ và báo cáo.

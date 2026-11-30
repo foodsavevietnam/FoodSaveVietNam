@@ -23,13 +23,9 @@
     "test:mobile": "npm --prefix App test",
     "test:ci": "npm run typecheck && npm run check && npm run lint && npm test && npm run check:openapi && npm run test:order && npm run test:admin && npm run test:location",
     "test:ledger-db": "node System/scripts/test-ledger-concurrency.js",
-    "db:neon:migrate": "node System/scripts/neon-migrate.mjs",
-    "test:neon:e2e": "node System/scripts/test-neon-e2e.mjs",
     "gen:payout-key": "node System/scripts/generate-payout-key.js",
     "migrate:bank-dry": "node System/scripts/migrate-bank-accounts.js",
     "gen:vapid": "node System/scripts/generate-vapid-keys.js",
-    "start:neon": "node System/scripts/start-neon.mjs",
-    "start:api": "node System/scripts/start-neon-api.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -55,59 +55,6 @@ function resetDb() {
   db.seedSystemWallets();
 }
 
-/** Biên dịch trực tiếp file Netlify Function (.ts) trong bộ nhớ để chạy đúng handler thật */
-function loadNetlifyFunction(relPath) {
-  const source = readFileSync(new URL(`../../../${relPath}`, import.meta.url), "utf8");
-  const { code } = esbuild.transformSync(source, { loader: "ts", format: "cjs", target: "node20" });
-  const mod = { exports: {} };
-  const customRequire = (specifier) => {
-    if (specifier.startsWith("../src/")) {
-      return require("../../../dist/" + specifier.slice("../src/".length));
-    }
-    return require(specifier);
-  };
-  const fn = new vm.Script(`(function(exports, require, module) {\n${code}\n})`).runInThisContext();
-  fn(mod.exports, customRequire, mod);
-  return mod.exports;
-}
-
-test("Scheduled Functions (label-automation & order-automation) trả { skipped: true } khi AUTOMATION_ENABLED=false", async () => {
-  resetDb();
-  const labelFn = loadNetlifyFunction("Web/BE/functions/label-automation.ts");
-  const orderFn = loadNetlifyFunction("Web/BE/functions/order-automation.ts");
-
-  const prev = env.AUTOMATION_ENABLED;
-  try {
-    env.AUTOMATION_ENABLED = false;
-
-    const labelRes = await labelFn.handler();
-    assert.equal(labelRes.statusCode, 200);
-    const labelBody = JSON.parse(labelRes.body);
-    assert.equal(labelBody.skipped, true);
-
-    const orderRes = await orderFn.handler();
-    assert.equal(orderRes.statusCode, 200);
-    const orderBody = JSON.parse(orderRes.body);
-    assert.equal(orderBody.skipped, true);
-    assert.equal(db.table("automation_runs").length, 0, "khi tắt automation không ghi automation_runs");
-
-    // Khi bật AUTOMATION_ENABLED=true thì chạy bình thường và trả JSON hợp lệ
-    env.AUTOMATION_ENABLED = true;
-    const activeLabelRes = await labelFn.handler();
-    assert.equal(activeLabelRes.statusCode, 200);
-    const activeLabelBody = JSON.parse(activeLabelRes.body);
-    assert.equal(activeLabelBody.budget_reached, false);
-    assert.equal(activeLabelBody.checked, 0);
-
-    const activeOrderRes = await orderFn.handler();
-    assert.equal(activeOrderRes.statusCode, 200);
-    const activeOrderBody = JSON.parse(activeOrderRes.body);
-    assert.equal(activeOrderBody.budget_reached, false);
-  } finally {
-    env.AUTOMATION_ENABLED = prev;
-  }
-});
-
 test("P2-2e: priceForLabel ép giá sàn 1.000đ cho hàng bán giá gốc 1.000–2.499đ ở nhãn đỏ", () => {
   assert.equal(priceForLabel(1000, "red"), 1000);
   assert.equal(priceForLabel(1500, "red"), 1000);

@@ -2,11 +2,11 @@
 
 ## Cấu trúc thư mục chuẩn (`D:\MIO`)
 
-- `Plan/`: Kế hoạch tổng thể (`Plan/TASKS.md`), đặc tả kỹ thuật (`specs/`), kế hoạch đợt (`plans/`), hướng dẫn (`guides/`) và báo cáo (`reports/`).
+- `Plan/`: Kế hoạch tổng thể (`Plan/TASKS.md`), đặc tả kỹ thuật (`specs/`), hướng dẫn (`guides/`) và báo cáo (`reports/`).
 - `Web/FE/`: Giao diện Web công khai, PWA và cổng quản trị `/admin/`.
 - `Web/BE/`: Backend Express + TypeScript (`src/`) và Netlify Serverless Functions (`functions/`).
 - `App/`: Ứng dụng di động React Native + Expo Router (iOS & Android).
-- `UI/`: Nhận diện thương hiệu, logo, quy chuẩn phong cách, mẫu email và bộ ảnh giao diện.
+- `UI/`: Nhận diện thương hiệu (`brand/`), mẫu email (`email-templates/`) và bản đối chiếu giao diện (`legacy-landing/`).
 - `System/`: SQL migrations (`database/`), OpenAPI (`api-contract/`), công cụ vận hành (`scripts/`), kiểm thử (`tests/unit/`, `tests/e2e/`), tự động hóa (`automation/n8n/`), thu thập dữ liệu (`data-scraper/`) và điều phối Sprint (`sprint/`).
 
 ## Sprint (flow Orchestrator, Workers, Reviewer)

@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MIO v6 — Giao diện Độc bản MIO (Tách biệt hoàn toàn khỏi ShopeeFood)</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--background, #EEF2EC);
+    color: var(--foreground, #142618);
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Inter", "Segoe UI", Roboto, sans-serif);
+    font-size: 13.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .stage {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 14px 12px 28px;
+  }
+
+  /* Top Presenter Bar */
+  .top-deck {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    background: var(--card, #FFFFFF);
+    color: var(--card-foreground, #142618);
+    border: 1px solid var(--border, #DCE4DA);
+    border-radius: 16px;
+    padding: 10px 15px;
+  }
+  .deck-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .seg-switch {
+    display: inline-flex;
+    background: var(--muted, #F1F5F0);
+    padding: 3px;
+    border-radius: 11px;
+    gap: 3px;
+  }
+  .seg-switch button {
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground, #4A5D4E);
+    padding: 7px 13px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .seg-switch button:hover {
+    background: var(--accent, #E2EAE0);
+    color: var(--accent-foreground, #142618);
+  }
+  .seg-switch button.active {
+    background: var(--card, #FFFFFF);
+    color: var(--card-foreground, #175D25);
+    box-shadow: 0 1px 3px rgba(20, 38, 24, 0.1);
+  }
+
+  .showcase {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 26px;
+    flex-wrap: wrap;
+  }
+
+  /* ───── MIO AUTHENTIC MOBILE DESIGN TOKENS (From mio-logo-full.png & mio-brand.css) ───── */
+  .mio-phone {
+    --mio-forest: #175D25;
+    --mio-forest-deep: #0F421A;
+    --mio-leaf: #2E8540;
+    --mio-leaf-tint: #E9F5EC;
+    --mio-amber: #FF9818;
+    --mio-amber-deep: #C96A00;
+    --mio-amber-tint: #FFF5E6;
+    --mio-coral: #D93829;
+    --mio-coral-tint: #FDECEB;
+    --mio-cream: #F5F7F3;
+    --mio-card: #FFFFFF;
+    --mio-ink: #142618;
+    --mio-ink-soft: #526356;
+    --mio-ink-muted: #7B8C7F;
+    --mio-border: #E3EAE1;
+
+    width: 394px;
+    background: var(--mio-cream);
+    color: var(--mio-ink);
+    border-radius: 44px;
+    border: 9px solid #1A241D;
+    box-shadow: 0 24px 52px rgba(15, 42, 22, 0.18);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mio-statusbar {
+    padding: 10px 24px 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--mio-forest);
+    color: #FFFFFF;
+  }
+  .mio-statusbar.light {
+    background: #FFFFFF;
+    color: var(--mio-ink);
+  }
+
+  /* MIO Signature Curved Organic Header (Distinct from ShopeeFood flat orange block) */
+  .mio-hero-hdr {
+    background: linear-gradient(160deg, #124D1E 0%, #175D25 55%, #237A35 100%);
+    padding: 6px 15px 15px;
+    border-radius: 0 0 22px 22px;
+    color: #FFFFFF;
+    box-shadow: 0 6px 18px rgba(23, 93, 37, 0.14);
+  }
+  .mio-hdr-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mio-corridor-btn {
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 6px 10px;
+    color: #FFFFFF;
+    text-align: left;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
+  .mio-corridor-eyebrow {
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.82);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mio-corridor-val {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+  .mio-eco-chip {
+    background: rgba(255, 152, 24, 0.2);
+    border: 1px solid rgba(255, 152, 24, 0.55);
+    color: #FFE4BF;
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Pill Search with Integrated AI Meal Assistant Button */
+  .mio-search-pill {
+    background: #FFFFFF;
+    border-radius: 999px;
+    height: 40px;
+    padding: 0 6px 0 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(10, 35, 16, 0.12);
+    cursor: pointer;
+  }
+  .mio-search-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--mio-ink-muted);
+    font-size: 12.8px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .mio-ai-spark {
+    background: var(--mio-amber-tint);
+    color: var(--mio-amber-deep);
+    border: 1px solid rgba(255, 152, 24, 0.4);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Subpage Header */
+  .mio-sub-hdr {
+    background: #FFFFFF;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--mio-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .mio-sub-title {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: var(--mio-ink);
+    letter-spacing: -0.01em;
+  }
+
+  /* Scrollable Feed */
+  .mio-scroll {
+    height: 564px;
+    overflow-y: auto;
+    padding-bottom: 14px;
+  }
+  .mio-scroll::-webkit-scrollbar { width: 4px; }
+  .mio-scroll::-webkit-scrollbar-thumb { background: #CBD5CC; border-radius: 4px; }
+
+  .mio-section {
+    margin: 12px 12px 0;
+    background: var(--mio-card);
+    border: 1px solid var(--mio-border);
+    border-radius: 18px;
+    padding: 13px;
+  }
+
+  /* MIO Signature 3-Freshness Label Bar (Unique to MIO — Zero Food-Delivery Clone!) */
+  .freshness-trio {
+    margin: 12px 12px 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .fresh-card {
+    background: #FFFFFF;
+    border: 1.5px solid var(--mio-border);
+    border-radius: 14px;
+    padding: 8px 8px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .fresh-card.active-red { border-color: var(--mio-coral); background: var(--mio-coral-tint); }
+  .fresh-card.active-yellow { border-color: var(--mio-amber); background: var(--mio-amber-tint); }
+  .fresh-card.active-green { border-color: var(--mio-forest); background: var(--mio-leaf-tint); }
+  .fresh-dot-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 800;
+  }
+  .fresh-sub {
+    font-size: 10.5px;
+    color: var(--mio-ink-soft);
+    margin-top: 2px;
+  }
+
+  /* Organic 2x4 Pebble Bento Shortcuts (Replaces Shopee's 2x5 TMĐT Grid) */
+  .bento-2x4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px 6px;
+    text-align: center;
+  }
+  .bento-btn {
+    border: none;
+    background: none;
+    padding: 2px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: var(--mio-ink);
+  }
+  .bento-pebble {
+    width: 46px;
+    height: 42px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(23, 93, 37, 0.08);
+  }
+  .bento-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--mio-ink);
+  }
+
+  /* MIO Signature "Túi Bất Ngờ Cuối Ngày" Forest Card (Replaces ShopeeFood Must Try) */
+  .mystery-showcase {
+    margin: 12px 12px 0;
+    background: linear-gradient(135deg, #103F19 0%, #1B6B2B 100%);
+    border-radius: 20px;
+    padding: 14px 13px;
+    color: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+  }
+  .mystery-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .mio-amber-pill {
+    display: inline-block;
+    background: var(--mio-amber);
+    color: #1F1300;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .h-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .h-strip::-webkit-scrollbar { display: none; }
+
+  .bag-mini-card {
+    min-width: 146px;
+    max-width: 146px;
+    background: #FFFFFF;
+    color: var(--mio-ink);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .bag-mini-cover {
+    height: 78px;
+    padding: 7px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .bag-window-tag {
+    align-self: flex-start;
+    background: rgba(20, 38, 24, 0.75);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .bag-mini-body {
+    padding: 8px 9px 10px;
+  }
+
+  /* "Khung Giờ Cứu Gấp" Rescue Meter (Replaces Shopee FLASH SALE + ĐANG BÁN CHẠY) */
+  .rescue-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .rescue-timer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--mio-amber-tint);
+    color: var(--mio-amber-deep);
+    border: 1px solid rgba(255, 152, 24, 0.45);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .rescue-card {
+    min-width: 132px;
+    max-width: 132px;
+    background: var(--mio-cream);
+    border: 1px solid var(--mio-border);
+    border-radius: 14px;
+    padding: 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .rescue-thumb {
+    height: 76px;
+    border-radius: 10px;
+    padding: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .rescue-meter {
+    margin-top: 6px;
+    height: 6px;
+    border-radius: 99px;
+    background: #DCE7DD;
+    overflow: hidden;
+  }
+  .rescue-meter-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #175D25 0%, #FF9818 100%);
+    border-radius: 99px;
+  }
+
+  /* Segmented Pill Sort Bar (Replaces Shopee Red Underline Tabs) */
+  .mio-sort-wrap {
+    margin: 14px 12px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mio-seg-pills {
+    display: inline-flex;
+    background: #E6ECE4;
+    padding: 3px;
+    border-radius: 999px;
+    gap: 2px;
+  }
+  .mio-seg-pills button {
+    border: none;
+    background: transparent;
+    color: var(--mio-ink-soft);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mio-seg-pills button.active {
+    background: var(--mio-forest);
+    color: #FFFFFF;
+  }
+
+  /* MIO Rounded Store & Deal Card (Distinct from Shopee flat bordered row) */
+  .mio-store-card {
+    margin: 0 12px 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--mio-border);
+    border-radius: 18px;
+    padding: 12px;
+    display: flex;
+    gap: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(20, 38, 24, 0.04);
+  }
+  .mio-store-media {
+    width: 88px;
+    height: 88px;
+    border-radius: 14px;
+    flex-shrink: 0;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .fresh-pill-mini {
+    align-self: flex-start;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .fresh-pill-mini.red { background: #FDECEB; color: #B42318; }
+  .fresh-pill-mini.yellow { background: #FFF5E6; color: #9A5000; }
+  .fresh-pill-mini.green { background: #E9F5EC; color: #175D25; }
+
+  .mio-eco-partner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--mio-leaf-tint);
+    color: var(--mio-forest);
+    font-size: 10px;
+    font-weight: 800;
+    margin-right: 4px;
+  }
+  .mio-soft-chip {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: var(--mio-leaf-tint);
+    color: var(--mio-forest);
+    margin-top: 6px;
+    margin-right: 4px;
+  }
+  .mio-soft-chip.amber {
+    background: var(--mio-amber-tint);
+    color: var(--mio-amber-deep);
+  }
+  .mio-add-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 11px;
+    border: none;
+    background: var(--mio-forest);
+    color: #FFFFFF;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* MIO Signature Floating Gather Route Capsule (Replaces Shopee flat checkout strip) */
+  .mio-route-capsule {
+    margin: 0 12px 8px;
+    background: var(--mio-forest-deep);
+    color: #FFFFFF;
+    border-radius: 16px;
+    padding: 10px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(15, 66, 26, 0.28);
+  }
+  .mio-route-cta {
+    background: var(--mio-amber);
+    color: #1F1300;
+    border: none;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* MIO 5-Tab Bottom Navigation (Distinct active pill + MIO naming) */
+  .mio-tabbar {
+    background: #FFFFFF;
+    border-top: 1px solid var(--mio-border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px 4px 10px;
+  }
+  .mio-tab {
+    border: none;
+    background: none;
+    color: var(--mio-ink-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    padding: 2px 0;
+  }
+  .mio-tab-ico {
+    padding: 3px 12px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .mio-tab.active {
+    color: var(--mio-forest);
+    font-weight: 800;
+  }
+  .mio-tab.active .mio-tab-ico {
+    background: var(--mio-leaf-tint);
+  }
+  .mio-amber-pip {
+    position: absolute;
+    top: 2px;
+    right: 20px;
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    background: var(--mio-amber);
+    border: 1.5px solid #FFFFFF;
+  }
+
+  /* Green Passport Card (Tab 5 Hồ sơ xanh — Unique MIO Identity!) */
+  .green-passport {
+    margin: 12px;
+    background: linear-gradient(140deg, #124D1E 0%, #1E7030 100%);
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 16px;
+  }
+  .passport-metrics {
+    margin-top: 14px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    gap: 6px;
+  }
+  .mio-group-box {
+    margin: 0 12px 10px;
+    background: #FFFFFF;
+    border: 1px solid var(--mio-border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .mio-row-btn {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid var(--mio-border);
+    background: #FFFFFF;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--mio-ink);
+    font-size: 13.2px;
+    font-weight: 600;
+  }
+  .mio-row-btn:last-child { border-bottom: none; }
+  .mio-row-btn:hover { background: #F9FBF8; }
+
+  /* Slide-up Sheet */
+  .mio-mask {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 32, 18, 0.48);
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .mio-mask.open { display: flex; }
+  .mio-sheet {
+    background: var(--mio-cream);
+    border-radius: 24px 24px 0 0;
+    max-height: 88%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .mio-sheet-hdr {
+    background: #FFFFFF;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--mio-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 14.5px;
+  }
+  .mio-sheet-body {
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mio-btn-primary {
+    background: var(--mio-forest);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 15px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+  }
+  .mio-btn-amber {
+    background: var(--mio-amber);
+    color: #1F1300;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 15px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+  }
+  .mio-btn-outline {
+    background: #FFFFFF;
+    color: var(--mio-ink);
+    border: 1px solid #C8D5C9;
+    border-radius: 11px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Side Audit Card */
+  .audit-col {
+    max-width: 364px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .audit-card {
+    background: var(--card, #FFFFFF);
+    color: var(--card-foreground, #142618);
+    border: 1px solid var(--border, #DCE4DA);
+    border-radius: 16px;
+    padding: 15px 16px;
+  }
+  .audit-card h4 {
+    margin: 0 0 8px;
+    font-size: 13.5px;
+    color: var(--foreground, #142618);
+  }
+  .audit-card p {
+    margin: 5px 0;
+    font-size: 12.2px;
+    color: var(--muted-foreground, #4A5D4E);
+  }
+
+  .mio-toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #142618;
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: none;
+    z-index: 99;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.2);
+  }
+  .mio-toast.show { display: block; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="top-deck">
+    <div class="deck-brand">
+      <!-- Authentic Vector Recreation of Official MIO Logo (Leaf + Fork + Orange Heart) -->
+      <svg width="38" height="38" viewBox="0 0 64 64" style="background:#FFF;border-radius:10px;border:1px solid #E3EAE1;padding:3px;flex-shrink:0">
+        <path d="M46 16 A22 22 0 1 0 44 48" fill="none" stroke="#175D25" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M16 26 C16 40, 27 46, 30 46 C30 35, 24 29, 16 26 Z" fill="#4B8B2B"/>
+        <circle cx="32" cy="22" r="4.5" fill="#FF9818"/>
+        <path d="M32 39 C32 39, 25 32, 26 29 C27 26.5, 31 27.5, 32 30 C33 27.5, 37 26.5, 38 29 C39 32, 32 39, 32 39 Z" fill="#FF9818"/>
+        <path d="M31 46 C38 45, 43 40, 45 32 L48 20 M45 20 L42 30 M51 21 L48 31" fill="none" stroke="#175D25" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div style="font-weight:800;font-size:14px">MIO v6 — Bản sắc Độc bản MIO (Xanh Rừng #175D25 × Cam Trái Tim #FF9818)</div>
+        <div style="font-size:11.8px;color:var(--muted-foreground,#526356)">Giữ trọn độ tiện dụng bạn đã duyệt • Tách sạch 100% dấu vết nhận diện của ShopeeFood</div>
+      </div>
+    </div>
+    <div class="seg-switch">
+      <button id="btn-buyer" class="active" onclick="switchMode('buyer')">App Người Mua (MIO)</button>
+      <button id="btn-partner" onclick="switchMode('partner')">App Quầy Đối Tác (MIO Partner)</button>
+    </div>
+  </div>
+
+  <div id="root-view"></div>
+</div>
+
+<div class="mio-toast" id="mio-toast"></div>
+
+<script>
+const MIO_SVG = {
+  brandBadge: `<svg width="28" height="28" viewBox="0 0 64 64" style="background:#FFF;border-radius:8px;padding:2px;flex-shrink:0">
+    <path d="M46 16 A22 22 0 1 0 44 48" fill="none" stroke="#175D25" stroke-width="5" stroke-linecap="round"/>
+    <path d="M16 26 C16 40, 27 46, 30 46 C30 35, 24 29, 16 26 Z" fill="#4B8B2B"/>
+    <circle cx="32" cy="22" r="5" fill="#FF9818"/>
+    <path d="M32 40 C32 40, 24 32, 26 29 C27 26.5, 31 27.5, 32 30 C33 27.5, 37 26.5, 38 29 C40 32, 32 40, 32 40 Z" fill="#FF9818"/>
+    <path d="M31 46 C38 45, 43 40, 46 28 L48 20" fill="none" stroke="#175D25" stroke-width="3.5" stroke-linecap="round"/>
+  </svg>`,
+  search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
+  leafCompass: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3C11 3 5 7 5 14c0 3 2 6 5 7 7 0 11-6 11-12 0-3-1.5-5-4-6z"/><path d="M5 21L14 12"/></svg>',
+  gatherBag: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V5a3 3 0 016 0v2"/><path d="M9.5 13h5M12 10.5v5"/></svg>',
+  favStore: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20.4s-6.8-4.2-6.8-9.8A4.2 4.2 0 0112 7.2a4.2 4.2 0 016.8 3.4c0 5.6-6.8 9.8-6.8 9.8z"/></svg>',
+  bell: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>',
+  passport: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20c1.8-3.4 4.6-5 7.5-5s5.7 1.6 7.5 5"/></svg>'
+};
+
+const STORES = [
+  {
+    id: 's1',
+    name: 'WinMart+ Nguyễn Thị Thập',
+    branchCount: 12,
+    rating: 4.9,
+    distKm: 0.3,
+    window: '19:30 – 21:30',
+    liked: true,
+    cover: 'linear-gradient(135deg, #134E4A 0%, #15803D 100%)',
+    items: [
+      { id: 'm1', name: 'Túi Bất Ngờ Bánh Bơ & Sữa Thanh Trùng', price: 39000, orig: 95000, label: 'red', labelTxt: 'Nhãn Đỏ · Hạn tối nay', rescued: 8, total: 10, bag: true, cooked: false },
+      { id: 'm2', name: 'Khay Salad Ức Gà & Rau Hữu Cơ Đà Lạt', price: 29000, orig: 65000, label: 'yellow', labelTxt: 'Nhãn Vàng · Còn 1 ngày', rescued: 6, total: 10, bag: false, cooked: false }
+    ]
+  },
+  {
+    id: 's2',
+    name: 'Bếp Nóng Thành Đạt • Huỳnh Tấn Phát',
+    branchCount: 4,
+    rating: 4.8,
+    distKm: 0.6,
+    window: '19:45 – 20:45',
+    liked: true,
+    cover: 'linear-gradient(135deg, #9A3412 0%, #D97706 100%)',
+    items: [
+      { id: 'm3', name: 'Cơm Má Đùi Gà Quay & Canh Rong Biển', price: 24000, orig: 55000, label: 'red', labelTxt: 'Nhãn Đỏ · Mới nấu ca tối', rescued: 9, total: 12, bag: false, cooked: true },
+      { id: 'm4', name: 'Hủ Tiếu Nam Vang Suất Đầy Đủ Cuối Ca', price: 29000, orig: 58000, label: 'red', labelTxt: 'Nhãn Đỏ · Giữ nóng 45p', rescued: 7, total: 10, bag: false, cooked: true }
+    ]
+  },
+  {
+    id: 's3',
+    name: 'Tiệm Bánh Grand Castella Quận 7',
+    branchCount: 3,
+    rating: 4.9,
+    distKm: 1.1,
+    window: '20:00 – 21:30',
+    liked: true,
+    cover: 'linear-gradient(135deg, #78350F 0%, #F59E0B 100%)',
+    items: [
+      { id: 'm5', name: 'Túi Bất Ngờ Bánh Bông Lan Phô Mai Mẻ Tối', price: 42000, orig: 92000, label: 'yellow', labelTxt: 'Nhãn Vàng · Còn 1 ngày', rescued: 7, total: 9, bag: true, cooked: false }
+    ]
+  },
+  {
+    id: 's4',
+    name: 'Co.op Food Lâm Văn Bền',
+    branchCount: 18,
+    rating: 4.8,
+    distKm: 1.4,
+    window: 'Trước 21:30',
+    liked: false,
+    cover: 'linear-gradient(135deg, #1E3A8A 0%, #0D9488 100%)',
+    items: [
+      { id: 'm6', name: 'Hộp Dâu Tây & Kiwi Cắt Sẵn Bảo Quản Mát', price: 35000, orig: 75000, label: 'green', labelTxt: 'Nhãn Xanh · Tươi 3 ngày', rescued: 5, total: 10, bag: false, cooked: false }
+    ]
+  }
+];
+
+const ALL_DEALS = STORES.flatMap(s => s.items.map(i => ({ ...i, storeId: s.id, storeName: s.name, distKm: s.distKm, window: s.window, cover: s.cover })));
+
+const st = {
+  mode: 'buyer',         // buyer | partner
+  tab: 'explore',        // explore | gather | favs | alerts | passport
+  corridor: 'Nguyễn Thị Thập → Tân Phú, Q.7',
+  search: '',
+  freshFilter: 'all',    // all | red | yellow | green
+  sortKey: 'route',      // route | urgent | rating
+  gatherSub: 'active',   // active | saved | history | review
+  cart: { m1: 1, m3: 1 },
+  activeTrip: null,
+  wallet: 65000,
+  treeWater: 78,
+  secRemaining: 1 * 3600 + 42 * 60 + 18,
+  pTab: 'counter',       // counter | stock | rules | ledger
+  pPacked: false,
+  pStockOn: { m1: true, m2: true, m5: true, m6: false }
+};
+
+function vnd(n) {
+  return Math.round(n).toLocaleString('vi-VN') + 'đ';
+}
+
+let toastTmr = null;
+function showToast(msg) {
+  const el = document.getElementById('mio-toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTmr) clearTimeout(toastTmr);
+  toastTmr = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+setInterval(() => {
+  if (st.secRemaining > 0) st.secRemaining--;
+  const el = document.getElementById('mio-rescue-clock');
+  if (el) {
+    const h = String(Math.floor(st.secRemaining / 3600)).padStart(2, '0');
+    const m = String(Math.floor((st.secRemaining % 3600) / 60)).padStart(2, '0');
+    const s = String(st.secRemaining % 60).padStart(2, '0');
+    el.textContent = `Đóng quầy sau ${h}:${m}:${s}`;
+  }
+}, 1000);
+
+function switchMode(m) {
+  st.mode = m;
+  document.getElementById('btn-buyer').classList.toggle('active', m === 'buyer');
+  document.getElementById('btn-partner').classList.toggle('active', m === 'partner');
+  render();
+}
+
+function updateCart(id, delta) {
+  st.cart[id] = Math.max(0, (st.cart[id] || 0) + delta);
+  render();
+}
+
+function toggleFav(sid) {
+  const target = STORES.find(x => x.id === sid);
+  if (target) {
+    target.liked = !target.liked;
+    render();
+    showToast(target.liked ? 'Đã lưu vào Quán quen' : 'Đã bỏ khỏi Quán quen');
+  }
+}
+
+function tripSummary() {
+  let qty = 0, sub = 0, orig = 0;
+  const stops = new Set();
+  const lines = [];
+  for (const [id, q] of Object.entries(st.cart)) {
+    if (q <= 0) continue;
+    const item = ALL_DEALS.find(x => x.id === id);
+    if (!item) continue;
+    qty += q;
+    sub += item.price * q;
+    orig += item.orig * q;
+    stops.add(item.storeName);
+    lines.push({ item, q });
+  }
+  lines.sort((a, b) => (a.item.cooked === b.item.cooked ? 0 : (a.item.cooked ? 1 : -1)));
+  const fee = stops.size > 0 ? 2000 : 0;
+  const voucher = sub >= 50000 ? 12000 : 0;
+  const total = Math.max(0, sub + fee - voucher);
+  return { qty, sub, orig, stopCount: stops.size, fee, voucher, total, saved: Math.max(0, orig - total), lines };
+}
+
+/* ───── TAB 1: KHÁM PHÁ (Authentic MIO Home — Zero ShopeeFood Trade-Dress) ───── */
+function renderExploreTab() {
+  const h = String(Math.floor(st.secRemaining / 3600)).padStart(2, '0');
+  const m = String(Math.floor((st.secRemaining % 3600) / 60)).padStart(2, '0');
+  const s = String(st.secRemaining % 60).padStart(2, '0');
+
+  const shortcuts = [
+    { k: 'bag', lbl: 'Túi Bất Ngờ', bg: '#E9F5EC', col: '#175D25', sym: '🎁' },
+    { k: 'route', lbl: 'Gom Chung 2K', bg: '#FFF5E6', col: '#C96A00', sym: '🛣️' },
+    { k: 'mart', lbl: 'Siêu Thị Tươi', bg: '#EBF5FF', col: '#1D4ED8', sym: '🥬' },
+    { k: 'hot', lbl: 'Bữa Tối Nóng', bg: '#FDECEB', col: '#B42318', sym: '🍲' },
+    { k: 'bakery', lbl: 'Bánh & Sữa', bg: '#FEF6EE', col: '#B54708', sym: '🥐' },
+    { k: 'map', lbl: 'Bản Đồ Xanh', bg: '#ECFDF3', col: '#027A48', sym: '🗺️' },
+    { k: 'org', lbl: 'Mua Trợ Giá', bg: '#F4F3FF', col: '#5925DC', sym: '🏛️' },
+    { k: 'donate', lbl: 'Lô Tặng 0Đ', bg: '#FFF1F3', col: '#C01048', sym: '🧡' }
+  ];
+
+  let list = ALL_DEALS.slice();
+  if (st.freshFilter !== 'all') list = list.filter(d => d.label === st.freshFilter);
+  if (st.search.trim()) {
+    const q = st.search.trim().toLowerCase();
+    list = list.filter(d => d.name.toLowerCase().includes(q) || d.storeName.toLowerCase().includes(q));
+  }
+  if (st.sortKey === 'urgent') list.sort((a, b) => (b.rescued / b.total) - (a.rescued / a.total));
+  else if (st.sortKey === 'rating') list.sort((a, b) => b.orig - a.orig);
+  else list.sort((a, b) => a.distKm - b.distKm);
+
+  return `
+    <!-- 1. MIO Exclusive 3-Freshness Label Selector (Core Domain Identity!) -->
+    <div class="freshness-trio">
+      <button class="fresh-card ${st.freshFilter==='red'?'active-red':''}" onclick="st.freshFilter=st.freshFilter==='red'?'all':'red';render()">
+        <div class="fresh-dot-row" style="color:#B42318"><span>⚡</span><span>Nhãn Đỏ</span></div>
+        <div class="fresh-sub">Cứu gấp tối nay</div>
+      </button>
+      <button class="fresh-card ${st.freshFilter==='yellow'?'active-yellow':''}" onclick="st.freshFilter=st.freshFilter==='yellow'?'all':'yellow';render()">
+        <div class="fresh-dot-row" style="color:#9A5000"><span>⏳</span><span>Nhãn Vàng</span></div>
+        <div class="fresh-sub">Còn 1–2 ngày</div>
+      </button>
+      <button class="fresh-card ${st.freshFilter==='green'?'active-green':''}" onclick="st.freshFilter=st.freshFilter==='green'?'all':'green';render()">
+        <div class="fresh-dot-row" style="color:#175D25"><span>🌿</span><span>Nhãn Xanh</span></div>
+        <div class="fresh-sub">Tươi ≥ 3 ngày</div>
+      </button>
+    </div>
+
+    <!-- 2. Organic 2x4 Pebble Shortcuts -->
+    <div class="mio-section">
+      <div class="bento-2x4">
+        ${shortcuts.map(sc => `
+          <button class="bento-btn" onclick="tapShortcut('${sc.k}')">
+            <span class="bento-pebble" style="background:${sc.bg};color:${sc.col};font-size:18px">${sc.sym}</span>
+            <span class="bento-lbl">${sc.lbl}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- 3. MIO Signature "Túi Bất Ngờ Cuối Ngày" (Replaces ShopeeFood Must Try) -->
+    <div class="mystery-showcase">
+      <div class="mystery-hdr">
+        <div>
+          <span class="mio-amber-pill">ĐẶC SẢN MIO • GIẢM TỚI 60%</span>
+          <div style="font-size:15.5px;font-weight:800">Túi Bất Ngờ Cuối Ngày</div>
+          <div style="font-size:11.5px;opacity:0.86">Siêu thị &amp; tiệm bánh đóng sẵn combo ngon trong ngày</div>
+        </div>
+        <button style="background:none;border:none;color:#FFE4BF;font-size:12px;font-weight:700;cursor:pointer" onclick="openSheet('bags')">Tất cả ›</button>
+      </div>
+      <div class="h-strip">
+        ${ALL_DEALS.filter(d => d.bag || d.label === 'red').map(d => `
+          <div class="bag-mini-card" onclick="openStoreSheet('${d.storeId}')">
+            <div class="bag-mini-cover" style="background:${d.cover}">
+              <span class="mio-amber-pill" style="align-self:flex-end;margin:0">-${Math.round((1 - d.price/d.orig)*100)}%</span>
+              <span class="bag-window-tag">${d.window}</span>
+            </div>
+            <div class="bag-mini-body">
+              <div style="font-size:10.5px;color:#526356;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.storeName}</div>
+              <div style="font-size:12px;font-weight:800;line-height:1.25;height:30px;overflow:hidden;margin:2px 0 5px">${d.name}</div>
+              <div><b style="font-size:13.5px;color:#175D25">${vnd(d.price)}</b> <span style="font-size:10.5px;color:#7B8C7F;text-decoration:line-through">${vnd(d.orig)}</span></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- 4. "Khung Giờ Cứu Gấp" Rescue Progress (Replaces Shopee FLASH SALE + ĐANG BÁN CHẠY) -->
+    <div class="mio-section">
+      <div class="rescue-hdr">
+        <div>
+          <div style="font-size:14.5px;font-weight:800;color:#142618">Khung Giờ Cứu Gấp</div>
+          <div style="font-size:11.5px;color:#526356">Ưu đãi sâu trước giờ siêu thị đóng quầy</div>
+        </div>
+        <span class="rescue-timer-pill" id="mio-rescue-clock">Đóng quầy sau ${h}:${m}:${s}</span>
+      </div>
+      <div class="h-strip">
+        ${ALL_DEALS.map(d => {
+          const pct = Math.round((d.rescued / d.total) * 100);
+          return `
+            <div class="rescue-card" onclick="openStoreSheet('${d.storeId}')">
+              <div class="rescue-thumb" style="background:${d.cover}">
+                <span class="fresh-pill-mini ${d.label}">${d.label==='red'?'Đỏ':'Vàng'}</span>
+                <span style="background:#FFF;color:#142618;font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px">${d.distKm}km</span>
+              </div>
+              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:6px">${d.name}</div>
+              <div style="font-size:13.5px;font-weight:800;color:#175D25;margin-top:2px">${vnd(d.price)}</div>
+              <div class="rescue-meter"><div class="rescue-meter-fill" style="width:${pct}%"></div></div>
+              <div style="font-size:10px;color:#526356;font-weight:600;margin-top:3px">Đã cứu ${d.rescued}/${d.total} phần</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- 5. Segmented Pill Sort Bar + MIO Store/Deal Cards -->
+    <div class="mio-sort-wrap">
+      <div class="mio-seg-pills">
+        <button class="${st.sortKey==='route'?'active':''}" onclick="st.sortKey='route';render()">Tiện đường về</button>
+        <button class="${st.sortKey==='urgent'?'active':''}" onclick="st.sortKey='urgent';render()">Sắp hết phần</button>
+        <button class="${st.sortKey==='rating'?'active':''}" onclick="st.sortKey='rating';render()">Giảm sâu</button>
+      </div>
+      ${st.freshFilter !== 'all' || st.search ? `<button style="border:none;background:none;color:#175D25;font-size:12px;font-weight:700;cursor:pointer" onclick="st.freshFilter='all';st.search='';render()">Xóa lọc</button>` : ''}
+    </div>
+
+    ${list.map(d => {
+      const q = st.cart[d.id] || 0;
+      const storeObj = STORES.find(s => s.id === d.storeId);
+      return `
+        <div class="mio-store-card" onclick="openStoreSheet('${d.storeId}')">
+          <div class="mio-store-media" style="background:${d.cover}">
+            <span class="fresh-pill-mini ${d.label}">${d.label==='red'?'⚡ Đỏ':d.label==='yellow'?'⏳ Vàng':'🌿 Xanh'}</span>
+            <span style="background:rgba(0,0,0,0.62);color:#FFF;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:99px;align-self:flex-start">-${Math.round((1-d.price/d.orig)*100)}%</span>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13.8px;font-weight:800;color:#142618;line-height:1.28">${d.name}</div>
+            <div style="font-size:11.8px;color:#526356;margin-top:3px">
+              <span class="mio-eco-partner">🌿 Đối tác Xanh</span>${d.storeName}
+            </div>
+            <div style="font-size:11.5px;color:#7B8C7F;margin-top:2px">★ ${storeObj.rating} • Cách ${d.distKm}km • Lấy ${d.window}</div>
+            <div>
+              <span class="mio-soft-chip">🚶 Ghé lấy 0đ ship</span>
+              <span class="mio-soft-chip amber">Còn ${d.total - d.rescued} phần</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px">
+              <div>
+                <span style="font-size:15px;font-weight:800;color:#175D25">${vnd(d.price)}</span>
+                <span style="font-size:11.5px;color:#7B8C7F;text-decoration:line-through;margin-left:4px">${vnd(d.orig)}</span>
+              </div>
+              <button class="mio-add-btn" onclick="event.stopPropagation();updateCart('${d.id}',1);showToast('Đã thêm vào Chuyến gom')">${q > 0 ? q : '+'}</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+/* ───── TAB 2: CHUYẾN GOM (Active Route + QR + Gather Bag) ───── */
+function renderGatherTab() {
+  const t = tripSummary();
+  return `
+    <div style="margin:12px 12px 4px" class="mio-seg-pills">
+      ${[
+        ['active', 'Đang giữ chỗ'],
+        ['saved', 'Túi đã cứu'],
+        ['history', 'Lịch sử'],
+        ['review', 'Đánh giá']
+      ].map(([k, l]) => `<button class="${st.gatherSub===k?'active':''}" onclick="st.gatherSub='${k}';render()">${l}</button>`).join('')}
+    </div>
+
+    ${st.activeTrip ? `
+      <div class="mio-section" style="text-align:center">
+        <span class="mio-soft-chip">ĐÃ GIỮ CHỖ • NHẬN TRƯỚC 21:30</span>
+        <div style="font-size:15px;font-weight:800;margin-top:6px">${st.activeTrip.route}</div>
+        <div style="font-size:11.8px;color:#526356;margin-top:2px">Lộ trình thông minh đã xếp món nóng lấy ở chặng cuối</div>
+        <svg width="118" height="118" viewBox="0 0 60 60" style="margin:12px auto 6px;display:block;padding:8px;border:1.5px solid #DCE4DA;border-radius:16px;background:#FFF">
+          <rect x="4" y="4" width="16" height="16" fill="#142618"/><rect x="40" y="4" width="16" height="16" fill="#142618"/>
+          <rect x="4" y="40" width="16" height="16" fill="#142618"/><rect x="23" y="23" width="14" height="14" rx="3" fill="#175D25"/>
+          <circle cx="30" cy="30" r="3" fill="#FF9818"/><rect x="42" y="42" width="12" height="12" fill="#142618"/>
+        </svg>
+        <div style="font-size:11.5px;color:#7B8C7F">Mã chữ nhận hàng ngoại tuyến</div>
+        <div style="font-size:22px;font-weight:900;letter-spacing:3px;color:#175D25">${st.activeTrip.code}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+          <button class="mio-btn-outline" onclick="showToast('Đã mở lộ trình nhiều chặng trên Google Maps')">Mở chỉ đường</button>
+          <button class="mio-btn-outline" onclick="openSheet('handoff')">Nhờ bạn lấy hộ</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <button class="mio-btn-outline" onclick="showToast('Đã gửi lời nhắn nhanh tới cửa hàng')">Nhắn cửa hàng</button>
+          <button class="mio-btn-outline" style="color:#B42318;border-color:#F5C2C0" onclick="st.wallet+=st.activeTrip.total;st.activeTrip=null;render();showToast('Đã hủy hợp lệ & hoàn tiền vào Ví MIO')">Hủy / Hoàn Ví</button>
+        </div>
+      </div>
+    ` : t.qty > 0 ? `
+      <div class="mio-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-weight:800;font-size:14.5px">Lộ trình Chuyến gom (${t.stopCount} điểm dừng)</span>
+          <span class="mio-soft-chip amber" style="margin:0">Giữ chỗ 10:00</span>
+        </div>
+        ${t.lines.map((l, idx) => `
+          <div style="padding:9px 0;border-bottom:1px solid #E3EAE1;display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div style="flex:1">
+              <div style="font-size:11px;font-weight:800;color:#175D25">Chặng ${idx+1}: ${l.item.storeName} ${l.item.cooked ? '• Lấy cuối giữ nóng' : ''}</div>
+              <div style="font-weight:700;margin-top:2px">${l.item.name}</div>
+              <div style="font-size:12px;color:#526356">${vnd(l.item.price * l.q)}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button class="mio-btn-outline" style="padding:3px 9px" onclick="updateCart('${l.item.id}',-1)">−</button>
+              <b>${l.q}</b>
+              <button class="mio-btn-outline" style="padding:3px 9px" onclick="updateCart('${l.item.id}',1)">+</button>
+            </div>
+          </div>
+        `).join('')}
+        <div style="margin-top:10px;font-size:12.5px;color:#526356;display:flex;justify-content:space-between"><span>Phí nền tảng (1 lần cho cả chuyến)</span><span>${vnd(t.fee)}</span></div>
+        <div style="margin-top:4px;font-size:12.5px;color:#175D25;font-weight:700;display:flex;justify-content:space-between"><span>Ưu đãi xanh tự áp dụng</span><span>−${vnd(t.voucher)}</span></div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid #E3EAE1;font-size:15px;font-weight:800;display:flex;justify-content:space-between"><span>Tổng thanh toán (MoMo / Ví MIO)</span><span style="color:#175D25">${vnd(t.total)}</span></div>
+        <button class="mio-btn-primary" style="margin-top:12px" onclick="confirmGatherTrip()">Thanh toán &amp; Nhận mã QR lấy hàng</button>
+      </div>
+    ` : `
+      <div class="mio-section" style="text-align:center;padding:24px 16px">
+        <div style="font-size:15px;font-weight:800">Chuyến gom hôm nay đang trống</div>
+        <div style="font-size:12.5px;color:#526356;margin:6px 0 14px">Chọn món từ 1–3 tiệm trên đường về để tiết kiệm tới 60% và chỉ trả 1 lần phí sàn 2.000đ.</div>
+        <button class="mio-btn-primary" onclick="st.tab='explore';render()">Khám phá món quanh tôi</button>
+      </div>
+    `}
+  `;
+}
+
+/* ───── TAB 3: QUÁN QUEN (Saved Stores & 1-Tap Reorder) ───── */
+function renderFavsTab() {
+  const favs = STORES.filter(s => s.liked);
+  return `
+    <div class="mio-section">
+      <div style="font-size:14px;font-weight:800;margin-bottom:8px">Quán quen hay cứu • Đặt lại 1 chạm</div>
+      <div class="h-strip">
+        ${STORES.slice(0, 3).map(s => `
+          <div class="rescue-card" onclick="openStoreSheet('${s.id}')">
+            <div class="rescue-thumb" style="background:${s.cover}">
+              <span class="fresh-pill-mini green">Quán quen</span>
+            </div>
+            <div style="font-size:12px;font-weight:700;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.name}</div>
+            <div style="font-size:11px;color:#526356;margin-top:2px">Mở túi lúc ${s.window}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div style="margin:12px 14px 6px;font-size:12.5px;font-weight:700;color:#526356">Đang nhận thông báo xả kệ cuối ngày (${favs.length})</div>
+    ${favs.map(s => `
+      <div class="mio-store-card" onclick="openStoreSheet('${s.id}')">
+        <div class="mio-store-media" style="background:${s.cover}"><span class="fresh-pill-mini green">★ ${s.rating}</span></div>
+        <div style="flex:1">
+          <div style="font-weight:800;font-size:14px">${s.name}</div>
+          <div style="font-size:12px;color:#526356;margin-top:3px">Cách ${s.distKm}km • Khung lấy ${s.window}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+            <span class="mio-soft-chip" style="margin:0">${s.branchCount} chi nhánh</span>
+            <button class="mio-btn-outline" style="padding:4px 10px;color:#B42318" onclick="event.stopPropagation();toggleFav('${s.id}')">Bỏ lưu</button>
+          </div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* ───── TAB 4: TIN BÁO (Structured Alerts: QR Status + ESG + Nearby Rescue) ───── */
+function renderAlertsTab() {
+  return `
+    <div class="mio-group-box" style="margin-top:12px">
+      <button class="mio-row-btn" onclick="st.tab='gather';render()">
+        <div>
+          <div style="color:#175D25">📦 Trạng thái Chuyến gom &amp; Giữ chỗ QR</div>
+          <div style="font-size:12px;color:#526356;font-weight:400;margin-top:2px">${st.activeTrip ? 'Mã ' + st.activeTrip.code + ' đang chờ bạn ghé nhận trước 21:30' : 'MIO tự động giữ chỗ 10 phút khi bạn thanh toán'}</div>
+        </div>
+        <span>›</span>
+      </button>
+      <button class="mio-row-btn" onclick="openSheet('garden')">
+        <div>
+          <div style="color:#C96A00">🌱 Báo cáo Tác động ESG &amp; Vườn Cây Uy Tín</div>
+          <div style="font-size:12px;color:#526356;font-weight:400;margin-top:2px">Tháng này bạn đã cứu 14,8 kg thực phẩm (~37 kg CO₂e)</div>
+        </div>
+        <span>›</span>
+      </button>
+    </div>
+
+    <div style="margin:12px 14px 6px;font-size:12.5px;font-weight:700;color:#526356">Tín hiệu mở túi quanh cung đường của bạn</div>
+    ${[
+      ['⚡ Nhãn Đỏ', 'WinMart+ Nguyễn Thị Thập vừa mở 2 Túi Bất Ngờ', 'Tiết kiệm 59% • Ghé lấy ngay trên đường về trước 21:30.'],
+      ['🏛️ Trợ giá', 'Nguồn hàng gom sỉ 30 kg cho Bếp ăn & Từ thiện', 'Giá trợ giá xã hội 11.000đ/kg và miễn phí nền tảng 0đ.']
+    ].map(([tag, title, sub]) => `
+      <div class="mio-store-card" onclick="st.tab='explore';render()">
+        <div style="flex:1">
+          <span class="mio-soft-chip amber" style="margin-top:0">${tag}</span>
+          <div style="font-weight:800;margin-top:5px">${title}</div>
+          <div style="font-size:12px;color:#526356;margin-top:2px">${sub}</div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* ───── TAB 5: HỒ SƠ XANH (MIO Green Passport — Distinct from Shopee Tôi!) ───── */
+function renderPassportTab() {
+  return `
+    <div class="green-passport">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <span class="mio-amber-pill">HỘ CHIẾU XANH MIO</span>
+          <div style="font-size:17px;font-weight:800;margin-top:2px">Khánh Nguyễn</div>
+          <div style="font-size:12px;opacity:0.88">Hạng Cây Cổ Thụ • Điểm uy tín 96/100</div>
+        </div>
+        ${MIO_SVG.brandBadge}
+      </div>
+      <div class="passport-metrics">
+        <div><div style="font-size:15px;font-weight:800">14,8 kg</div><div style="font-size:10.5px;opacity:0.85">Đã cứu</div></div>
+        <div><div style="font-size:15px;font-weight:800">37 kg</div><div style="font-size:10.5px;opacity:0.85">Giảm CO₂e</div></div>
+        <div><div style="font-size:15px;font-weight:800;color:#FFE4BF">${vnd(st.wallet)}</div><div style="font-size:10.5px;opacity:0.85">Ví hoàn tiền</div></div>
+      </div>
+    </div>
+
+    <div class="mio-group-box">
+      <button class="mio-row-btn" onclick="openSheet('garden')"><span>🌳 Vườn cây Uy tín (${st.treeWater}/100 giọt xanh)</span><span style="color:#175D25">Tưới cây ›</span></button>
+      <button class="mio-row-btn" onclick="openSheet('org')"><span>🏛️ Đặt mua cho Tổ chức &amp; Từ thiện trợ giá</span><span>›</span></button>
+      <button class="mio-row-btn" onclick="openSheet('vouchers')"><span>🎟️ Kho Ưu đãi Xanh &amp; Mời bạn bè (+25k)</span><span>4 mã ›</span></button>
+    </div>
+
+    <div class="mio-group-box">
+      <button class="mio-row-btn" onclick="openSheet('corridor')"><span>🛣️ Cung đường về nhà &amp; Khu vực nhận</span><span>›</span></button>
+      <button class="mio-row-btn" onclick="showToast('Đang liên kết Ví MoMo & Ví hoàn tiền MIO')"><span>💳 Phương thức thanh toán (MoMo / Ví MIO)</span><span>›</span></button>
+      <button class="mio-row-btn" onclick="openSheet('policy')"><span>📘 Câu hỏi thường gặp &amp; Chính sách hoàn tiền</span><span>›</span></button>
+    </div>
+
+    <div class="mio-group-box">
+      <button class="mio-row-btn" onclick="switchMode('partner')">
+        <span style="color:#175D25;font-weight:800">🏪 Chuyển sang Cổng Cửa Hàng (MIO Partner)</span>
+        <span class="mio-soft-chip" style="margin:0">Mở quầy ›</span>
+      </button>
+    </div>
+  `;
+}
+
+/* ───── MODE 2: MIO PARTNER (Counter, Expiry Labels, 3-Tier Auto Clearance, ESG Ledger) ───── */
+function renderPartnerPhone() {
+  let body = '';
+  if (st.pTab === 'counter') {
+    body = `
+      <div class="freshness-trio">
+        <div class="fresh-card"><div style="font-size:11px;color:#526356">Cần đóng gói</div><div style="font-size:19px;font-weight:900;color:#C96A00">${st.pPacked?0:1}</div></div>
+        <div class="fresh-card"><div style="font-size:11px;color:#526356">Chờ quét QR</div><div style="font-size:19px;font-weight:900;color:#175D25">${st.pPacked?3:2}</div></div>
+        <div class="fresh-card"><div style="font-size:11px;color:#526356">Thu hồi tối nay</div><div style="font-size:16px;font-weight:900;color:#175D25;margin-top:2px">4,85tr</div></div>
+      </div>
+
+      <div class="mio-section">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:800;font-size:14.5px">#FS-9104 • Khánh Nguyễn</span>
+          <span class="mio-soft-chip amber" style="margin:0">${st.pPacked ? 'Sẵn sàng quét QR' : 'Đóng gói trong 7p'}</span>
+        </div>
+        <div style="font-size:12.5px;color:#526356;margin:8px 0">
+          1× Túi Bất Ngờ Bánh Bơ &amp; Sữa • 1× Khay Salad Ức Gà<br/>
+          <b style="color:#175D25">Khách đang trên đường về • Cách quầy 350m (~2 phút)</b>
+        </div>
+        ${!st.pPacked
+          ? `<button class="mio-btn-primary" onclick="st.pPacked=true;showToast('Đã báo khách túi #FS-9104 sẵn sàng tại quầy');render()">Xác nhận đã đóng gói sẵn sàng</button>`
+          : `<button class="mio-btn-amber" onclick="showToast('Đã đối chiếu mã MK89Q2 & cộng doanh thu vào Ví cửa hàng')">Quét QR / Nhập mã MK89Q2 bàn giao</button>`}
+      </div>
+
+      <div class="mio-section" style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div>
+          <div style="font-weight:800;font-size:13.2px">Chuyển tồn cuối ca thành Lô tặng 0đ</div>
+          <div style="font-size:11.5px;color:#526356">Tình nguyện viên Bếp Từ Tâm đến nhận &amp; cấp biên nhận ESG</div>
+        </div>
+        <button class="mio-btn-outline" onclick="showToast('Đã phát tín hiệu lô quyên tặng tới Bếp Từ Tâm')">Quyên tặng</button>
+      </div>
+    `;
+  } else if (st.pTab === 'stock') {
+    body = `
+      <div class="mio-section" style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:800">Đồng bộ POS tự động 15 phút/lần</div>
+          <div style="font-size:11.5px;color:#526356">383 mã barcode chuẩn • Vai trò: Quản lý ca (manager)</div>
+        </div>
+        <button class="mio-btn-outline" onclick="showToast('Đã đồng bộ tồn kho tức thì từ máy POS')">Đồng bộ</button>
+      </div>
+      <div class="mio-group-box" style="margin-top:10px">
+        ${ALL_DEALS.slice(0, 4).map(d => {
+          const on = st.pStockOn[d.id] !== false;
+          return `
+            <div class="mio-row-btn" style="cursor:default">
+              <div>
+                <div>${d.name}</div>
+                <div style="font-size:11.5px;color:#526356;font-weight:400">${vnd(d.price)} • ${d.labelTxt}</div>
+              </div>
+              <button class="mio-btn-outline" style="background:${on?'#E9F5EC':'#F3F4F6'};color:${on?'#175D25':'#6B7280'};border:none" onclick="st.pStockOn['${d.id}']=!${on};render()">${on?'Đang mở':'Tạm dừng'}</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div style="padding:0 12px"><button class="mio-btn-primary" onclick="showToast('Mở camera quét mã vạch tự điền thông tin trong 0,8 giây')">+ Quét mã vạch / Chụp ảnh đăng hàng cận hạn</button></div>
+    `;
+  } else if (st.pTab === 'rules') {
+    body = `
+      <div class="mio-section">
+        <div style="font-weight:800;font-size:14.5px;margin-bottom:6px">Chuỗi Xả Kệ Tự Động 3 Tầng Cuối Ngày</div>
+        <div style="font-size:12.2px;color:#526356;margin-bottom:10px">Cơ chế độc quyền của MIO giúp siêu thị thu hồi tối đa doanh thu và đạt 0 kg thực phẩm hủy bỏ:</div>
+        <div style="background:#F5F7F3;border-radius:12px;padding:11px;font-size:12.5px;display:flex;flex-direction:column;gap:7px;margin-bottom:12px">
+          <div><b>18:30:</b> Tự chuyển sang <b>Nhãn Vàng (-35%)</b></div>
+          <div><b>20:00:</b> Tự đóng gói tồn lẻ vào <b>Túi Bất Ngờ Nhãn Đỏ (-58%)</b></div>
+          <div><b>21:15:</b> Tự chuyển phần còn dư sang <b>Kênh Quyên Tặng Từ Thiện 0đ</b></div>
+        </div>
+        <button class="mio-btn-primary" onclick="showToast('Đã lưu quy tắc xả kệ tự động 3 tầng cho toàn chi nhánh')">Áp dụng quy tắc tự động</button>
+      </div>
+    `;
+  } else {
+    body = `
+      <div class="mio-section">
+        <div style="font-size:12px;color:#526356">Số dư khả dụng (Sổ cái kép Double-Entry)</div>
+        <div style="font-size:23px;font-weight:900;color:#175D25;margin:4px 0">17.527.500đ</div>
+        <div style="font-size:12px;color:#526356;margin-bottom:12px">Chuỗi WinMart+ Quận 7 (3 chi nhánh) • Đã cứu 412 kg tháng này</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="mio-btn-primary" onclick="showToast('Đã tạo lệnh rút doanh thu về tài khoản doanh nghiệp')">Rút doanh thu</button>
+          <button class="mio-btn-outline" onclick="showToast('Đã xuất Chứng nhận Tác động ESG chuẩn GRI (PDF)')">Chứng nhận ESG</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="mio-phone">
+      <div class="mio-statusbar"><span>19:42</span><span>MIO Partner</span><span>5G • 96%</span></div>
+      <div class="mio-hero-hdr" style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:11px;opacity:0.85">Quầy đối tác đang mở nhận</div>
+          <div style="font-size:14.5px;font-weight:800">WinMart+ Nguyễn Thị Thập</div>
+        </div>
+        <button class="mio-eco-chip" onclick="switchMode('buyer')">Về App Khách</button>
+      </div>
+      <div class="mio-scroll">${body}</div>
+      <div class="mio-tabbar" style="grid-template-columns:repeat(4,1fr)">
+        <button class="mio-tab ${st.pTab==='counter'?'active':''}" onclick="st.pTab='counter';render()"><span class="mio-tab-ico">${MIO_SVG.gatherBag}</span><span>Quầy QR</span></button>
+        <button class="mio-tab ${st.pTab==='stock'?'active':''}" onclick="st.pTab='stock';render()"><span class="mio-tab-ico">${MIO_SVG.leafCompass}</span><span>Tồn HSD</span></button>
+        <button class="mio-tab ${st.pTab==='rules'?'active':''}" onclick="st.pTab='rules';render()"><span class="mio-tab-ico">${MIO_SVG.bell}</span><span>Xả 3 tầng</span></button>
+        <button class="mio-tab ${st.pTab==='ledger'?'active':''}" onclick="st.pTab='ledger';render()"><span class="mio-tab-ico">${MIO_SVG.passport}</span><span>Ví &amp; ESG</span></button>
+      </div>
+    </div>
+  `;
+}
+
+/* ───── SHEETS & ACTIONS ───── */
+function tapShortcut(k) {
+  if (k === 'org') return openSheet('org');
+  if (k === 'map') return openSheet('map');
+  if (k === 'route') { st.tab = 'gather'; render(); return; }
+  if (k === 'bag') { openSheet('bags'); return; }
+  if (k === 'hot') { st.freshFilter = 'red'; render(); showToast('Đang lọc các bếp nóng Nhãn Đỏ'); return; }
+  if (k === 'donate') { showToast('Đang hiển thị các điểm quyên tặng cộng đồng 0đ cuối ngày'); return; }
+  st.freshFilter = 'all';
+  render();
+}
+
+function openStoreSheet(sid) {
+  const s = STORES.find(x => x.id === sid) || STORES[0];
+  const mask = document.getElementById('mio-mask');
+  const title = document.getElementById('mio-sheet-title');
+  const body = document.getElementById('mio-sheet-body');
+  if (!mask) return;
+  mask.classList.add('open');
+  title.textContent = s.name;
+
+  body.innerHTML = `
+    <div style="background:#FFF;border-radius:14px;padding:12px;border:1px solid #E3EAE1">
+      <div style="font-size:12.5px;color:#526356">🌿 <b>Đối tác Xanh MIO</b> • ★ ${s.rating} • Cách ${s.distKm}km • Khung lấy ${s.window}</div>
+      <div style="margin-top:6px"><span class="mio-soft-chip" style="margin:0">Ghé lấy 0đ ship • Gom nhiều tiệm chỉ 1 lần phí sàn 2.000đ</span></div>
+    </div>
+    ${s.items.map(it => {
+      const q = st.cart[it.id] || 0;
+      return `
+        <div style="background:#FFF;border-radius:14px;padding:12px;border:1px solid #E3EAE1;display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div style="flex:1">
+            <span class="fresh-pill-mini ${it.label}">${it.labelTxt}</span>
+            <div style="font-weight:800;font-size:13.5px;margin-top:4px">${it.name}</div>
+            <div style="margin-top:4px"><b style="color:#175D25;font-size:14.5px">${vnd(it.price)}</b> <span style="text-decoration:line-through;color:#7B8C7F;font-size:11.5px">${vnd(it.orig)}</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px">
+            ${q > 0 ? `<button class="mio-btn-outline" style="padding:4px 9px" onclick="updateCart('${it.id}',-1);openStoreSheet('${s.id}')">−</button><b>${q}</b>` : ''}
+            <button class="mio-add-btn" onclick="updateCart('${it.id}',1);openStoreSheet('${s.id}');showToast('Đã thêm vào Chuyến gom')">+</button>
+          </div>
+        </div>
+      `;
+    }).join('')}
+    <button class="mio-btn-primary" onclick="closeSheet();st.tab='gather';render()">Xem lộ trình Chuyến gom &amp; Thanh toán</button>
+  `;
+}
+
+function openSheet(kind) {
+  const mask = document.getElementById('mio-mask');
+  const title = document.getElementById('mio-sheet-title');
+  const body = document.getElementById('mio-sheet-body');
+  if (!mask) return;
+  mask.classList.add('open');
+
+  if (kind === 'ai') {
+    title.textContent = '✨ Trợ lý AI dựng bữa tối theo cung đường';
+    body.innerHTML = `
+      <div style="background:#FFF;padding:12px;border-radius:14px;border:1px solid #E3EAE1;font-size:13px">
+        <b>“Tối nay tầm 60.000đ trên đường Nguyễn Thị Thập về có món gì đủ bánh sữa và cơm nóng?”</b>
+        <div style="margin-top:8px;color:#142618">
+          • Chặng 1: Túi Bất Ngờ Bánh Bơ &amp; Sữa WinMart+ (39.000đ)<br/>
+          • Chặng 2 (Lấy cuối giữ nóng): Cơm Má Đùi Gà Quay Thành Đạt (24.000đ)
+        </div>
+      </div>
+      <button class="mio-btn-primary" onclick="st.cart={m1:1,m3:1};closeSheet();st.tab='gather';render();showToast('AI đã xếp xong chuyến gom 2 chặng (sau ưu đãi còn 53.000đ)')">Áp dụng Chuyến gom AI (53.000đ)</button>
+    `;
+    return;
+  }
+
+  if (kind === 'corridor') {
+    title.textContent = 'Chọn cung đường hoặc khu vực nhận';
+    const routes = [
+      'Nguyễn Thị Thập → Tân Phú, Q.7',
+      'Cung đường Quận 1 → Cầu Kênh Tẻ → Q.7',
+      'Huỳnh Tấn Phát → Phú Mỹ Hưng, Q.7'
+    ];
+    body.innerHTML = routes.map(r => `
+      <button class="mio-row-btn" style="border-radius:12px;border:1px solid #E3EAE1" onclick="st.corridor='${r}';closeSheet();render();showToast('Đã cập nhật cung đường nhận hàng')">
+        <span>${r}</span><b style="color:#175D25">${st.corridor===r?'✓':''}</b>
+      </button>
+    `).join('');
+    return;
+  }
+
+  if (kind === 'search') {
+    title.textContent = 'Tìm món cận hạn hoặc siêu thị';
+    body.innerHTML = `
+      <input id="mio-q" type="text" value="${st.search}" placeholder="Nhập Túi bất ngờ, Salad, Cơm gà, WinMart+..." style="width:100%;padding:10px 13px;border:1px solid #C8D5C9;border-radius:12px;font-size:13.5px" />
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        ${['Túi Bất Ngờ', 'Salad', 'Cơm Má Đùi', 'WinMart+', 'Grand Castella'].map(k => `
+          <button class="mio-btn-outline" onclick="st.search='${k}';st.tab='explore';closeSheet();render()">${k}</button>
+        `).join('')}
+      </div>
+      <button class="mio-btn-primary" onclick="st.search=document.getElementById('mio-q').value;st.tab='explore';closeSheet();render()">Xem kết quả</button>
+    `;
+    return;
+  }
+
+  if (kind === 'org') {
+    title.textContent = 'Đặt gom Tổ chức & Từ thiện trợ giá';
+    body.innerHTML = `
+      <div style="background:#FFF;padding:12px;border-radius:14px;border:1px solid #E3EAE1;font-size:12.8px">
+        Bếp ăn xã hội và Tổ chức từ thiện đặt gom từ 10 kg vẫn thanh toán qua ví minh bạch nhưng được mở <b>bậc giá trợ giá xã hội (11.000đ/kg)</b> và <b>0đ phí nền tảng</b>.
+      </div>
+      <button class="mio-btn-primary" onclick="closeSheet();showToast('Đã giữ nguồn hàng gom sỉ 30 kg giá trợ giá xã hội')">Đặt giữ nguồn 30 kg rau củ &amp; thịt mát (330.000đ)</button>
+    `;
+    return;
+  }
+
+  if (kind === 'garden') {
+    title.textContent = '🌳 Vườn Cây Uy Tín MIO';
+    body.innerHTML = `
+      <div style="background:#E9F5EC;padding:16px;border-radius:16px;text-align:center">
+        <div style="font-weight:800;color:#175D25">CẤP 3 • CÂY CỔ THỤ XANH (${st.treeWater}/100)</div>
+        <div style="font-size:12.5px;color:#142618;margin:6px 0 12px">Nhận túi đúng khung giờ đã hẹn giúp tăng điểm Uy tín, mở quyền đặt trước Túi Bất Ngờ hiếm và nhận mã ưu đãi xanh.</div>
+        <button class="mio-btn-primary" onclick="st.treeWater=Math.min(100,st.treeWater+11);openSheet('garden');showToast('Đã tưới +11 giọt xanh cho Vườn cây Uy tín')">Tưới giọt xanh hôm nay</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (kind === 'map') {
+    title.textContent = 'Bản đồ Xanh OpenFreeMap quanh bạn';
+    body.innerHTML = `
+      <svg viewBox="0 0 340 195" style="width:100%;border-radius:14px;background:#E5F0E6;display:block">
+        <path d="M0 145 Q150 110, 340 55" stroke="#FFFFFF" stroke-width="11" fill="none"/>
+        <path d="M95 0 L215 195" stroke="#FFFFFF" stroke-width="9" fill="none"/>
+        <path d="M85 135 L152 92 L248 64" stroke="#175D25" stroke-width="3" stroke-dasharray="5 4" fill="none"/>
+        <circle cx="85" cy="135" r="7" fill="#FF9818" stroke="#FFF" stroke-width="2.5"/>
+        <g style="cursor:pointer" onclick="openStoreSheet('s1')"><rect x="114" y="76" width="80" height="24" rx="12" fill="#175D25"/><text x="154" y="92" text-anchor="middle" fill="#FFF" font-size="10.5" font-weight="700">WinMart+ 39k</text></g>
+        <g style="cursor:pointer" onclick="openStoreSheet('s2')"><rect x="208" y="48" width="84" height="24" rx="12" fill="#C96A00"/><text x="250" y="64" text-anchor="middle" fill="#FFF" font-size="10.5" font-weight="700">Thành Đạt 24k</text></g>
+      </svg>
+      <div style="font-size:12px;color:#526356;text-align:center">Lộ trình nét đứt tự động nối các tiệm trên đường về • 100% miễn phí bản đồ</div>
+    `;
+    return;
+  }
+
+  if (kind === 'handoff') {
+    title.textContent = 'Nhờ người thân lấy hộ 1 chạm';
+    body.innerHTML = `
+      <div style="background:#FFF;padding:12px;border-radius:14px;font-size:12.5px">Gửi thẻ QR Web dùng 1 lần (hết hạn lúc 21:30) qua Zalo — bạn của bạn mở trên trình duyệt là quét nhận được ngay:</div>
+      <div style="background:#FFF;padding:10px 12px;border-radius:10px;font-family:monospace;font-weight:700">https://mio.vn/pass/MK89Q2</div>
+      <button class="mio-btn-primary" onclick="closeSheet();showToast('Đã sao chép thẻ lấy hộ gửi qua Zalo')">Sao chép liên kết gửi Zalo</button>
+    `;
+    return;
+  }
+
+  if (kind === 'policy') {
+    title.textContent = 'Câu hỏi thường gặp & Chính sách MIO';
+    body.innerHTML = `
+      <div style="background:#FFF;border-radius:14px;padding:13px;border:1px solid #E3EAE1;font-size:12.5px;display:flex;flex-direction:column;gap:9px">
+        <div><b>1. Hệ thống 3 Nhãn Độ Tươi MIO hoạt động thế nào?</b><br/>🌿 Nhãn Xanh (còn ≥ 3 ngày), ⏳ Nhãn Vàng (còn 1–2 ngày), ⚡ Nhãn Đỏ (cứu gấp trong tối nay, tiết kiệm sâu tới 60%).</div>
+        <div><b>2. Cam kết hoàn tiền 100% về Ví MIO:</b><br/>Tự động hoàn ngay nếu cửa hàng hết phần hoặc chất lượng thực tế không đạt chuẩn an toàn.</div>
+        <div><b>3. Bậc giá Trợ giá Từ thiện:</b><br/>Tổ chức xã hội đã xác minh KYB được mua gom với giá trợ giá ưu đãi và miễn phí nền tảng 0đ.</div>
+      </div>
+    `;
+    return;
+  }
+
+  if (kind === 'vouchers') {
+    title.textContent = 'Kho Ưu đãi Xanh & Giới thiệu bạn bè';
+    body.innerHTML = `
+      <div style="background:#FFF;border-radius:14px;padding:12px;border:1px solid #E3EAE1;display:flex;justify-content:space-between;align-items:center">
+        <div><b style="color:#175D25">XANH12K</b><div style="font-size:11.5px;color:#526356">Giảm 12.000đ cho Chuyến gom từ 50.000đ</div></div>
+        <span class="mio-soft-chip" style="margin:0">Tự áp dụng</span>
+      </div>
+      <div style="background:#FFF;border-radius:14px;padding:12px;border:1px solid #E3EAE1;display:flex;justify-content:space-between;align-items:center">
+        <div><b style="color:#C96A00">Mã mời bạn: MIO-KHANH</b><div style="font-size:11.5px;color:#526356">Bạn mới giảm 25k • Bạn nhận 25k vào Ví hoàn tiền</div></div>
+        <button class="mio-btn-outline" onclick="showToast('Đã sao chép mã giới thiệu MIO-KHANH')">Sao chép</button>
+      </div>
+    `;
+    return;
+  }
+
+  title.textContent = 'Danh sách Túi Bất Ngờ Cuối Ngày';
+  body.innerHTML = ALL_DEALS.map(d => `
+    <div style="background:#FFF;border-radius:14px;padding:11px;border:1px solid #E3EAE1;display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div>
+        <div style="font-weight:800;font-size:13px">${d.name}</div>
+        <div style="font-size:11.5px;color:#526356">${d.storeName} • <b style="color:#175D25">${vnd(d.price)}</b></div>
+      </div>
+      <button class="mio-add-btn" onclick="updateCart('${d.id}',1);closeSheet();showToast('Đã thêm vào Chuyến gom')">+</button>
+    </div>
+  `).join('');
+}
+
+function closeSheet() {
+  const mask = document.getElementById('mio-mask');
+  if (mask) mask.classList.remove('open');
+}
+
+function confirmGatherTrip() {
+  const t = tripSummary();
+  st.activeTrip = {
+    code: 'MK89Q2',
+    total: t.total,
+    route: t.lines.map(l => l.item.storeName.split(' • ')[0]).join(' → ')
+  };
+  st.cart = {};
+  st.tab = 'gather';
+  st.gatherSub = 'active';
+  render();
+  showToast('Đã đặt giữ chỗ thành công! Mã nhận hàng: MK89Q2');
+}
+
+/* ───── BUYER PHONE FRAME + IP DIFFERENTIATION GUIDE ───── */
+function renderBuyerPhone() {
+  const t = tripSummary();
+  const isHome = st.tab === 'explore';
+  const titles = { gather: 'Chuyến gom của bạn', favs: 'Quán quen đã lưu', alerts: 'Tin báo & Tác động xanh', passport: 'Hồ sơ xanh MIO' };
+
+  let screen = '';
+  if (st.tab === 'explore') screen = renderExploreTab();
+  else if (st.tab === 'gather') screen = renderGatherTab();
+  else if (st.tab === 'favs') screen = renderFavsTab();
+  else if (st.tab === 'alerts') screen = renderAlertsTab();
+  else screen = renderPassportTab();
+
+  return `
+    <div class="mio-phone">
+      <div class="mio-statusbar ${!isHome ? 'light' : ''}">
+        <span>19:42</span><span>MIO • FoodSave</span><span>5G • 96%</span>
+      </div>
+
+      ${isHome ? `
+        <div class="mio-hero-hdr">
+          <div class="mio-hdr-top">
+            ${MIO_SVG.brandBadge}
+            <button class="mio-corridor-btn" onclick="openSheet('corridor')">
+              <div class="mio-corridor-eyebrow">🛣️ Cung đường về hôm nay</div>
+              <div class="mio-corridor-val">${st.corridor} ▾</div>
+            </button>
+            <button class="mio-eco-chip" onclick="openSheet('garden')">🌱 14,8 kg</button>
+          </div>
+          <div class="mio-search-pill" onclick="openSheet('search')">
+            <div class="mio-search-left">
+              ${MIO_SVG.search}
+              <span>${st.search || 'Tìm túi bất ngờ, siêu thị, món nóng...'}</span>
+            </div>
+            <button class="mio-ai-spark" onclick="event.stopPropagation();openSheet('ai')">✨ Hỏi AI</button>
+          </div>
+        </div>
+      ` : `
+        <div class="mio-sub-hdr">
+          <span class="mio-sub-title">${titles[st.tab]}</span>
+          <button class="mio-btn-outline" style="padding:4px 10px;font-size:11.5px" onclick="openSheet('ai')">✨ AI Gợi ý</button>
+        </div>
+      `}
+
+      <div class="mio-scroll">${screen}</div>
+
+      ${isHome && t.qty > 0 ? `
+        <div class="mio-route-capsule" onclick="st.tab='gather';render()">
+          <div>
+            <div style="font-size:12.8px;font-weight:800">${t.qty} phần • Gom ${t.stopCount} điểm cùng đường</div>
+            <div style="font-size:10.8px;color:#CBE6D0">Món nóng xếp lấy cuối • Tiết kiệm ${vnd(t.saved)}</div>
+          </div>
+          <button class="mio-route-cta">${vnd(t.total)} • Đặt giữ ›</button>
+        </div>
+      ` : ''}
+
+      <div class="mio-tabbar">
+        <button class="mio-tab ${st.tab==='explore'?'active':''}" onclick="st.tab='explore';render()"><span class="mio-tab-ico">${MIO_SVG.leafCompass}</span><span>Khám phá</span></button>
+        <button class="mio-tab ${st.tab==='gather'?'active':''}" onclick="st.tab='gather';render()"><span class="mio-tab-ico">${MIO_SVG.gatherBag}</span><span>Chuyến gom</span></button>
+        <button class="mio-tab ${st.tab==='favs'?'active':''}" onclick="st.tab='favs';render()"><span class="mio-tab-ico">${MIO_SVG.favStore}</span><span>Quán quen</span></button>
+        <button class="mio-tab ${st.tab==='alerts'?'active':''}" onclick="st.tab='alerts';render()"><span class="mio-amber-pip"></span><span class="mio-tab-ico">${MIO_SVG.bell}</span><span>Tin báo</span></button>
+        <button class="mio-tab ${st.tab==='passport'?'active':''}" onclick="st.tab='passport';render()"><span class="mio-tab-ico">${MIO_SVG.passport}</span><span>Hồ sơ xanh</span></button>
+      </div>
+
+      <div class="mio-mask" id="mio-mask" onclick="if(event.target===this)closeSheet()">
+        <div class="mio-sheet">
+          <div class="mio-sheet-hdr"><span id="mio-sheet-title">Chi tiết</span><button class="mio-btn-outline" style="padding:3px 10px" onclick="closeSheet()">Đóng</button></div>
+          <div class="mio-sheet-body" id="mio-sheet-body"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function render() {
+  const root = document.getElementById('root-view');
+  const phone = st.mode === 'buyer' ? renderBuyerPhone() : renderPartnerPhone();
+  root.innerHTML = `
+    <div class="showcase">
+      ${phone}
+      <div class="audit-col">
+        <div class="audit-card">
+          <h4>7 điểm nhận diện độc bản MIO (Không trùng lặp ShopeeFood)</h4>
+          <p>1. <b>Bảng màu gốc từ Logo MIO:</b> Xanh Rừng Lá <code>#175D25</code> + Cam Trái Tim <code>#FF9818</code> trên nền kem lá hữu cơ <code>#F5F7F3</code> (bỏ hẳn đỏ gạch <code>#EE4D2D</code> &amp; nền xám TMĐT).</p>
+          <p>2. <b>Header “Cung Đường Về” bo cong + Nút ✨ Hỏi AI:</b> Tích hợp huy hiệu kg thực phẩm đã cứu và AI dựng bữa tối ngay trên thanh tìm kiếm viên thuốc.</p>
+          <p>3. <b>Thanh 3 Nhãn Độ Tươi Độc Quyền:</b> <i>⚡ Nhãn Đỏ · ⏳ Nhãn Vàng · 🌿 Nhãn Xanh</i> đặt ngay đầu trang thay vì banner quảng cáo rối.</p>
+          <p>4. <b>Bento Đá Cuội 2×4 &amp; Túi Bất Ngờ Cuối Ngày:</b> Thay lưới 2×5 có thanh gạch của Shopee và hộp <i>Must Try</i> bằng thẻ Rừng Xanh đặc sản MIO.</p>
+          <p>5. <b>Khung Giờ Cứu Gấp &amp; Thanh Đã Cứu:</b> Thay chữ nghiêng <i>FLASH SALE / ĐANG BÁN CHẠY</i> bằng đồng hồ đóng quầy và thanh tiến độ xanh–hổ phách <i>Đã cứu 8/10 phần</i>.</p>
+          <p>6. <b>Viên Thuốc Lộ Trình Nổi &amp; Hộ Chiếu Xanh:</b> Thanh đáy báo số điểm dừng cùng đường; trang cá nhân là <i>Hộ Chiếu Xanh ESG &amp; Vườn Cây Uy Tín</i>.</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>

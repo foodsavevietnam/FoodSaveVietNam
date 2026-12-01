@@ -40,6 +40,7 @@ Dự án React Native + Expo Router + TypeScript độc lập hoàn toàn với 
 - `UI/brand/`: logo chuẩn MIO (`mio-logo-full.png`, `mio-logo-square.png`).
 - `UI/email-templates/`: mẫu HTML email OTP tiếng Việt (`otp-email.html`).
 - `UI/legacy-landing/`: bản tham chiếu trang chủ phục vụ kiểm thử E2E (`homepage.spec.mjs`).
+- `UI/prototypes/`: bản prototype HTML tương tác đã duyệt (`mio-authentic-v6.html`).
 
 ## 4. Phân khu `System/` — Hạ tầng Dữ liệu, Hợp đồng API, Kiểm thử & Vận hành
 - `System/database/`: toàn bộ SQL migrations phân nhóm theo nghiệp vụ (`User`, `Seller`, `Charity`, `Orders`, `Product`, `Admin`, `Seed`, `Neon`, `CI`).

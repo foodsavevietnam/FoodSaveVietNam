@@ -1,0 +1,128 @@
+{
+  "updated_at": "2026-11-16T12:30:42.775322+00:00",
+  "status": "completed",
+  "target": 1000,
+  "rows": 1000,
+  "target_reached": true,
+  "shortfall": 0,
+  "sources": [
+    {
+      "source_id": "aeoneshop-system",
+      "chain": "AEON ESHOP",
+      "rows": 0,
+      "status": "blocked_captcha",
+      "enabled": false,
+      "error": "DataDome CAPTCHA observed in browser. Do not retry automatically or evade; obtain permission/feed."
+    },
+    {
+      "source_id": "winmart-store-1535",
+      "status": "partial",
+      "rows": 250,
+      "tasks": {
+        "done": 260,
+        "error": 1,
+        "pending": 50
+      },
+      "pending": 50,
+      "error": "",
+      "errors": [
+        {
+          "kind": "listing",
+          "url": "https://winmart.vn/uu-dai-hoi-vien--c51?storeCode=1535",
+          "error": "Locator.wait_for: Timeout 35000ms exceeded.\nCall log:\n  - waiting for locator(\"a[href*='/products/'][href*='storeCode=1535']\").first\n"
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "cooponline-system",
+      "status": "ok",
+      "rows": 250,
+      "tasks": {
+        "done": 258,
+        "pending": 26
+      },
+      "pending": 26,
+      "error": "",
+      "errors": [],
+      "enabled": true
+    },
+    {
+      "source_id": "go-online-system",
+      "status": "ok",
+      "rows": 250,
+      "tasks": {
+        "done": 268,
+        "pending": 12
+      },
+      "pending": 12,
+      "error": "",
+      "errors": [],
+      "enabled": true
+    },
+    {
+      "source_id": "mm-mega-market-system",
+      "status": "ok",
+      "rows": 250,
+      "tasks": {
+        "done": 254,
+        "pending": 100
+      },
+      "pending": 100,
+      "error": "",
+      "errors": [],
+      "enabled": true
+    },
+    {
+      "source_id": "bach-hoa-xanh-system",
+      "chain": "Bách Hóa Xanh",
+      "rows": 0,
+      "status": "blocked_or_network_challenge",
+      "enabled": false,
+      "error": "Homepage/category links visible; product page displays network interruption notice. Keep disabled; verify permitted access or request a feed."
+    }
+  ],
+  "job_errors": {},
+  "field_nonempty_rows": {
+    "source_id": 1000,
+    "chain": 1000,
+    "branch": 1000,
+    "product_code": 1000,
+    "product_name": 1000,
+    "brand": 750,
+    "barcode": 398,
+    "category": 721,
+    "subcategory": 471,
+    "package_size": 489,
+    "original_price": 418,
+    "sale_price": 1000,
+    "promotion_text": 265,
+    "availability": 1000,
+    "shelf_life_description": 474,
+    "full_description": 973,
+    "promotion_start_date": 0,
+    "promotion_end_date": 0,
+    "stock_quantity": 0,
+    "max_quantity_per_order": 0,
+    "labels": 0,
+    "category_rank": 1000,
+    "storage_conditions": 259,
+    "product_url": 1000,
+    "source_listing_url": 1000,
+    "scraped_at": 1000,
+    "store_code": 250,
+    "observed_store": 500,
+    "collection_method": 1000,
+    "currency": 1000,
+    "price_valid_until": 500,
+    "barcode_raw": 500,
+    "variant_name": 250,
+    "original_price_source_url": 418,
+    "quantity_limit_text": 3,
+    "listing_page": 1000,
+    "rank_scope": 1000,
+    "evidence_file": 1000
+  },
+  "definition": "Unique source/product/variant/store observations, not globally deduplicated barcodes.",
+  "limitations": "Only published fields; missing data stays blank. Disabled sources were not bypassed."
+}

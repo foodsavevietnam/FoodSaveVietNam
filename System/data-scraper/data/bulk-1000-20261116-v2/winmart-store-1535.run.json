@@ -1,0 +1,82 @@
+{
+  "scraped_at": "2026-11-16T11:57:26.502581+00:00",
+  "rows": 250,
+  "sources": [
+    {
+      "source_id": "winmart-store-1535",
+      "status": "partial",
+      "rows": 250,
+      "tasks": {
+        "done": 260,
+        "error": 1,
+        "pending": 50
+      },
+      "pending": 50,
+      "error": "",
+      "errors": [
+        {
+          "kind": "listing",
+          "url": "https://winmart.vn/uu-dai-hoi-vien--c51?storeCode=1535",
+          "error": "Locator.wait_for: Timeout 35000ms exceeded.\nCall log:\n  - waiting for locator(\"a[href*='/products/'][href*='storeCode=1535']\").first\n"
+        }
+      ]
+    }
+  ],
+  "field_nonempty_rows": {
+    "source_id": 250,
+    "chain": 250,
+    "branch": 250,
+    "product_code": 250,
+    "product_name": 250,
+    "brand": 0,
+    "barcode": 241,
+    "category": 0,
+    "subcategory": 0,
+    "package_size": 5,
+    "original_price": 68,
+    "sale_price": 250,
+    "promotion_text": 3,
+    "availability": 250,
+    "shelf_life_description": 5,
+    "full_description": 250,
+    "promotion_start_date": 0,
+    "promotion_end_date": 0,
+    "stock_quantity": 0,
+    "max_quantity_per_order": 0,
+    "labels": 0,
+    "category_rank": 250,
+    "storage_conditions": 9,
+    "product_url": 250,
+    "source_listing_url": 250,
+    "scraped_at": 250,
+    "store_code": 250,
+    "observed_store": 0,
+    "collection_method": 250,
+    "currency": 250,
+    "price_valid_until": 0,
+    "barcode_raw": 250,
+    "variant_name": 250,
+    "original_price_source_url": 68,
+    "quantity_limit_text": 0,
+    "listing_page": 250,
+    "rank_scope": 250,
+    "evidence_file": 250
+  },
+  "document_requests_this_invocation": 292,
+  "checkpoint": "D:\\FoodSave\\Wrapping data Web\\data\\bulk-1000-20261116-v2\\winmart-store-1535.state\\queue.sqlite",
+  "scope": "bounded_sample_not_full_catalog",
+  "excluded_sources": [
+    {
+      "source_id": "aeoneshop-system",
+      "chain": "AEON ESHOP",
+      "status": "blocked_captcha",
+      "notes": "DataDome CAPTCHA observed in browser. Do not retry automatically or evade; obtain permission/feed."
+    },
+    {
+      "source_id": "bach-hoa-xanh-system",
+      "chain": "Bách Hóa Xanh",
+      "status": "blocked_or_network_challenge",
+      "notes": "Homepage/category links visible; product page displays network interruption notice. Keep disabled; verify permitted access or request a feed."
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "scraped_at": "2026-11-16T11:55:33.742891+00:00",
+  "rows": 250,
+  "sources": [
+    {
+      "source_id": "cooponline-system",
+      "status": "ok",
+      "rows": 250,
+      "tasks": {
+        "done": 258,
+        "pending": 26
+      },
+      "pending": 26,
+      "error": "",
+      "errors": []
+    }
+  ],
+  "field_nonempty_rows": {
+    "source_id": 250,
+    "chain": 250,
+    "branch": 250,
+    "product_code": 250,
+    "product_name": 250,
+    "brand": 250,
+    "barcode": 0,
+    "category": 250,
+    "subcategory": 250,
+    "package_size": 250,
+    "original_price": 157,
+    "sale_price": 250,
+    "promotion_text": 157,
+    "availability": 250,
+    "shelf_life_description": 250,
+    "full_description": 250,
+    "promotion_start_date": 0,
+    "promotion_end_date": 0,
+    "stock_quantity": 0,
+    "max_quantity_per_order": 0,
+    "labels": 0,
+    "category_rank": 250,
+    "storage_conditions": 250,
+    "product_url": 250,
+    "source_listing_url": 250,
+    "scraped_at": 250,
+    "store_code": 0,
+    "observed_store": 0,
+    "collection_method": 250,
+    "currency": 250,
+    "price_valid_until": 0,
+    "barcode_raw": 0,
+    "variant_name": 0,
+    "original_price_source_url": 157,
+    "quantity_limit_text": 0,
+    "listing_page": 250,
+    "rank_scope": 250,
+    "evidence_file": 250
+  },
+  "document_requests_this_invocation": 259,
+  "checkpoint": "D:\\FoodSave\\Wrapping data Web\\data\\bulk-1000-20261116-v2\\cooponline-system.state\\queue.sqlite",
+  "scope": "bounded_sample_not_full_catalog",
+  "excluded_sources": [
+    {
+      "source_id": "aeoneshop-system",
+      "chain": "AEON ESHOP",
+      "status": "blocked_captcha",
+      "notes": "DataDome CAPTCHA observed in browser. Do not retry automatically or evade; obtain permission/feed."
+    },
+    {
+      "source_id": "bach-hoa-xanh-system",
+      "chain": "Bách Hóa Xanh",
+      "status": "blocked_or_network_challenge",
+      "notes": "Homepage/category links visible; product page displays network interruption notice. Keep disabled; verify permitted access or request a feed."
+    }
+  ]
+}

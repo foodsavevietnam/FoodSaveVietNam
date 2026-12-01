@@ -1,0 +1,35 @@
+{
+  "tran_chi_phi": null,
+  "tran_token": null,
+  "tran_so_lan_giao": 40,
+  "tran_thoi_gian_phut": 180,
+  "max_retries": 2,
+  "max_brief_revisions": 2,
+  "max_song_song": 4,
+  "muc_uu_tien_mac_dinh": "can_bang",
+  "nguong_tiet_kiem": 0.8,
+  "nguong_dung": 1.0,
+  "tier_model": {
+    "nho_nhanh": "gpt-6-luna",
+    "trung_binh": "gpt-6.1-sol",
+    "manh": "gpt-6.1-sol"
+  },
+  "reviewer_model": "gpt-6.1-sol",
+  "don_gia_trieu_token": {
+    "gpt-6-luna": {
+      "in": null,
+      "out": null
+    },
+    "gpt-6.1-sol": {
+      "in": null,
+      "out": null
+    }
+  },
+  "viec_can_xac_nhan": [
+    "chi tiền",
+    "gửi thư hoặc tin nhắn ra ngoài",
+    "xóa dữ liệu",
+    "đẩy code lên remote",
+    "mọi hành động tác động ra ngoài"
+  ]
+}

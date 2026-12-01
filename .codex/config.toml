@@ -1,0 +1,8 @@
+# Cấu hình Codex cho flow sprint (project-scoped; Codex chỉ nạp khi bạn tin cậy project).
+# Subagent kế thừa sandbox và approval của phiên chính, file agent không đổi được hai thứ này.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[agents]
+# Số subagent chạy cùng lúc. Bản Codex cũ dùng tên khóa max_threads.
+max_concurrent_threads_per_session = 4

@@ -1,7 +1,7 @@
 [build]
   command = "npm run build && npm run check"
-  publish = "public"
-  functions = "netlify/functions"
+  publish = "Web/FE"
+  functions = "Web/BE/functions"
 
 [build.environment]
   NODE_VERSION = "22"
@@ -97,13 +97,9 @@
   to = "/FOODSAVE_APP.html"
   status = 302
 
-# Tác vụ đổi nhãn/giá và thông báo, chạy mỗi 5 phút
-[functions."label-automation"]
-  schedule = "*/5 * * * *"
-
-# Tác vụ đơn hàng (hạn thanh toán, vắng mặt, nhắc lấy hàng), chạy mỗi 5 phút
-[functions."order-automation"]
-  schedule = "*/5 * * * *"
+# Tác vụ hợp nhất (nhãn/giá + đơn hàng + outbox), chạy mỗi 15 phút (giảm 83% lượt gọi cron)
+[functions."automation-cron"]
+  schedule = "*/15 * * * *"
 
 # HTTP Security Headers toàn trang (CSP ở chế độ Report-Only để không chặn nhầm tài nguyên live)
 [[headers]]
@@ -134,6 +130,13 @@
   for = "/*.webmanifest"
   [headers.values]
     Content-Type = "application/manifest+json"
+
+# Universal Links (iOS) & App Links (Android): bắt buộc Content-Type application/json (kể cả file không đuôi .json)
+[[headers]]
+  for = "/.well-known/*"
+  [headers.values]
+    Content-Type = "application/json"
+    Cache-Control = "public, max-age=3600"
 
 # Cổng quản trị mới: luôn lấy bản mới và siết chống nhúng/rò referrer
 [[headers]]

@@ -1,0 +1,1547 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MIO (FoodSave) API cho app mobile",
+    "version": "1.0.0",
+    "description": "Tài liệu OpenAPI sinh tự động từ Zod schema của backend (System/api-contract/openapi.json). Không sửa tay: chạy `node System/scripts/gen-openapi.mjs`.\n\nQuy tắc additive-only trên /api/v1: chỉ được THÊM endpoint, field response hoặc field request tùy chọn. Không đổi tên, đổi kiểu hay xóa field cũ, không siết validate làm request cũ bị từ chối. Thay đổi phá tương thích phải tạo /api/v2.\n\nEnvelope response chuẩn: thành công { success: true, data }, lỗi { success: false, error: { code, message, details? } }. `details` chỉ có ở lỗi validate (422) và ngoài môi trường production."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "Đường dẫn gốc tương đối so với máy chủ API"
+    }
+  ],
+  "tags": [
+    {
+      "name": "app",
+      "description": "Cấu hình công khai cho app mobile"
+    },
+    {
+      "name": "auth",
+      "description": "Đăng nhập và xác thực phiên"
+    },
+    {
+      "name": "profile",
+      "description": "Hồ sơ tài khoản và quyền riêng tư"
+    },
+    {
+      "name": "volunteer",
+      "description": "Phiên làm việc của tình nguyện viên"
+    },
+    {
+      "name": "push",
+      "description": "Đăng ký thiết bị nhận thông báo đẩy"
+    },
+    {
+      "name": "orders",
+      "description": "Đơn hàng và khiếu nại của người mua"
+    },
+    {
+      "name": "partner",
+      "description": "Cửa hàng đối tác"
+    },
+    {
+      "name": "health",
+      "description": "Kiểm tra sống"
+    }
+  ],
+  "paths": {
+    "/app/config": {
+      "get": {
+        "tags": [
+          "app"
+        ],
+        "operationId": "getAppConfig",
+        "summary": "Cấu hình app: bắt buộc cập nhật, bảo trì, feature flag",
+        "description": "Công khai, không đăng nhập. Có X-App-Version và X-Platform thì trả thêm `update.required/recommended` (so với phiên bản tối thiểu của nền tảng). Không có X-App-Version: cache công khai 5 phút; có: no-store. Luôn gửi `Vary: X-App-Version, X-Platform`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "required": false,
+            "description": "Phiên bản app dạng semver, ví dụ 1.4.2. Sai định dạng được coi như không có thông tin.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Platform",
+            "in": "header",
+            "required": false,
+            "description": "Nền tảng của app.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ios",
+                "android"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cấu hình hiện hành",
+            "headers": {
+              "Cache-Control": {
+                "description": "public, max-age=300 khi không có X-App-Version",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "X-App-Version, X-Platform",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppConfig"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/apple/start": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "startAppleOAuth",
+        "summary": "Bắt đầu đăng nhập bằng Apple (OAuth URL)",
+        "description": "Công khai, không cần đăng nhập. Trả URL chuyển hướng Sign in with Apple qua Supabase Auth.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleOAuthStartBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "URL bắt đầu luồng OAuth Apple",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body không phải JSON hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/auth/apple/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "verifyAppleIdToken",
+        "summary": "Xác minh identity token từ Sign in with Apple native",
+        "description": "Công khai, dành cho iOS/Android native SDK gửi `identity_token` (kèm `nonce` gốc nếu có) để đổi lấy phiên đăng nhập MIO.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleVerifyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đăng nhập Apple thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body không phải JSON hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/profile/me/delete-check": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "operationId": "checkAccountDeletion",
+        "summary": "Kiểm tra điều kiện trước khi tự xóa tài khoản",
+        "description": "Cần đăng nhập (JWT Supabase). Trả danh sách ràng buộc đang chặn xóa (đơn đang xử lý, số dư ví, lệnh rút, quyên góp chưa hoàn tất) trước khi người dùng xác nhận xóa tài khoản.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kết quả kiểm tra điều kiện xóa tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/profile/me/delete": {
+      "post": {
+        "tags": [
+          "profile"
+        ],
+        "operationId": "deleteMyAccount",
+        "summary": "Xóa và ẩn danh hóa tài khoản hiện tại (App Store / Google Play compliance)",
+        "description": "Cần đăng nhập (JWT Supabase). Xóa thông tin định danh cá nhân (PII), thu hồi token thiết bị và khóa phiên đăng nhập nếu không còn giao dịch dở dang. Tài khoản admin không được tự xóa (403); nếu chưa chạy SQL 046 trả 503 để tránh mất dữ liệu.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã xóa tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body không phải JSON hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Tài khoản còn đơn hàng, khiếu nại, lệnh rút hoặc số dư chưa tất toán (RESOURCE_CONFLICT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "description": "Chưa áp dụng SQL 046 nên tạm khóa xóa tài khoản để bảo toàn dữ liệu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/volunteer/refresh": {
+      "post": {
+        "tags": [
+          "volunteer"
+        ],
+        "operationId": "refreshVolunteerSession",
+        "summary": "Làm mới phiên tình nguyện viên (xoay vòng refresh token 30 ngày)",
+        "description": "Công khai (xác thực bằng `refresh_token` trong body). Thu hồi phiên refresh cũ và cấp cặp `token` (12 giờ) + `refresh_token` (30 ngày) mới để duy trì chia sẻ vị trí nền trên mobile.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VolunteerRefreshBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phiên tình nguyện viên mới",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VolunteerRefreshResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body không phải JSON hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/volunteer/logout": {
+      "post": {
+        "tags": [
+          "volunteer"
+        ],
+        "operationId": "logoutVolunteerSession",
+        "summary": "Đăng xuất và thu hồi refresh token của tình nguyện viên",
+        "description": "Công khai, idempotent: thu hồi `refresh_token` trong bảng phiên nếu còn hiệu lực, luôn trả `{ logged_out: true }`.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VolunteerLogoutBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã đăng xuất",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "logged_out"
+                      ],
+                      "properties": {
+                        "logged_out": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body không phải JSON hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/push/devices": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "operationId": "registerPushDevice",
+        "summary": "Đăng ký token push native (iOS/Android)",
+        "description": "Cần đăng nhập: JWT người mua (customer), đối tác cửa hàng (partner), tổ chức từ thiện (charity) hoặc token tình nguyện viên đã xác minh OTP (volunteer). Android chỉ dùng provider fcm; gửi push thực qua FCM HTTP v1 (iOS qua FCM bridge dùng provider fcm).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MobileDeviceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã đăng ký",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "registered"
+                      ],
+                      "properties": {
+                        "registered": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body không phải JSON hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "push"
+        ],
+        "operationId": "unregisterPushDevice",
+        "summary": "Hủy đăng ký token push native",
+        "description": "Cần đăng nhập như POST /push/devices. Token được gửi trong body JSON.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MobileDeviceDeleteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã hủy đăng ký",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "unregistered"
+                      ],
+                      "properties": {
+                        "unregistered": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body không phải JSON hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          }
+        }
+      }
+    },
+    "/orders": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "createOrder",
+        "summary": "Tạo đơn hàng",
+        "description": "Cần đăng nhập, vai trò customer hoặc admin. Gửi Idempotency-Key để thử lại an toàn: trùng key và cùng body thì phát lại response cũ (kèm Idempotent-Replayed: true), key hết hạn sau 24 giờ.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo đơn (hoặc phát lại kết quả cũ)",
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key sai định dạng (IDEMPOTENCY_KEY_INVALID) hoặc body không phải JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/IdempotencyInProgress"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/IdempotencyUnavailable"
+          }
+        }
+      }
+    },
+    "/orders/payments/momo": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "createMomoPayment",
+        "summary": "Tạo đơn hàng và khởi tạo phiên thanh toán MoMo",
+        "description": "Cần đăng nhập, vai trò customer hoặc admin. Hỗ trợ Idempotency-Key chống tạo đơn trùng khi mạng chập chờn; nếu cổng MoMo báo lỗi sẽ tự hủy đơn và hoàn tồn kho nguyên tử.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMomoPaymentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo đơn và khởi tạo phiên MoMo (hoặc phát lại kết quả cũ)",
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key sai định dạng (IDEMPOTENCY_KEY_INVALID) hoặc body không phải JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/IdempotencyInProgress"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/IdempotencyUnavailable"
+          }
+        }
+      }
+    },
+    "/orders/complaints": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "createComplaint",
+        "summary": "Gửi khiếu nại đơn hàng",
+        "description": "Cần đăng nhập, vai trò customer hoặc admin. Hỗ trợ Idempotency-Key như POST /orders.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateComplaintBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo khiếu nại (hoặc phát lại kết quả cũ)",
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key sai định dạng (IDEMPOTENCY_KEY_INVALID) hoặc body không phải JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/IdempotencyInProgress"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/IdempotencyUnavailable"
+          }
+        }
+      }
+    },
+    "/partner/withdrawals": {
+      "post": {
+        "tags": [
+          "partner"
+        ],
+        "operationId": "createPartnerWithdrawal",
+        "summary": "Cửa hàng tạo lệnh rút tiền",
+        "description": "Cần đăng nhập, vai trò partner. Chỉ gửi số tiền: tài khoản nhận là tài khoản đã được admin xác minh. Hỗ trợ Idempotency-Key như POST /orders.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWithdrawalBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo lệnh rút (hoặc phát lại kết quả cũ)",
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key sai định dạng (IDEMPOTENCY_KEY_INVALID) hoặc body không phải JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/IdempotencyInProgress"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/IdempotencyUnavailable"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "operationId": "getHealth",
+        "summary": "Kiểm tra dịch vụ còn sống",
+        "description": "Công khai, không đăng nhập.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Dịch vụ đang chạy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "service",
+                        "environment",
+                        "uptime_seconds",
+                        "checked_at"
+                      ],
+                      "properties": {
+                        "service": {
+                          "type": "string"
+                        },
+                        "environment": {
+                          "type": "string"
+                        },
+                        "uptime_seconds": {
+                          "type": "integer"
+                        },
+                        "checked_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Authorization: Bearer <access_token> của phiên đăng nhập (Supabase JWT). /push/devices còn nhận token tình nguyện viên đã xác minh OTP."
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "Khóa chống gửi trùng do client sinh (nên dùng UUID). 8 đến 255 ký tự thuộc [A-Za-z0-9_\\-:.]. Trùng key + cùng body: phát lại response cũ. Trùng key + khác body: 422 IDEMPOTENCY_KEY_REUSED. Đang xử lý: 409 IDEMPOTENCY_IN_PROGRESS; treo quá 5 phút: 409 IDEMPOTENCY_STALE.",
+        "schema": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9_\\-:.]{8,255}$"
+        }
+      }
+    },
+    "headers": {
+      "IdempotentReplayed": {
+        "description": "Có và bằng true khi response là bản phát lại từ Idempotency-Key trước đó.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "true"
+          ]
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Thiếu hoặc sai token đăng nhập",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Vai trò không được phép gọi endpoint này",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "UnprocessableEntity": {
+        "description": "Validate thất bại (VALIDATION_ERROR, details là danh sách { path, message }) hoặc Idempotency-Key đã dùng cho body khác (IDEMPOTENCY_KEY_REUSED)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "IdempotencyInProgress": {
+        "description": "Request cùng Idempotency-Key đang được xử lý hoặc đã chạy nhưng chưa lưu được kết quả (IDEMPOTENCY_IN_PROGRESS); hoặc bị treo quá 5 phút (IDEMPOTENCY_STALE): kiểm tra danh sách đơn/lệnh rút trước, chưa có thì gửi lại bằng key mới",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "IdempotencyUnavailable": {
+        "description": "Không đọc được trạng thái Idempotency-Key đã lưu (SUPABASE_ERROR), thử lại sau",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "DataEnvelope": {
+        "type": "object",
+        "required": [
+          "success",
+          "data"
+        ],
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "error"
+        ],
+        "properties": {
+          "success": {
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Mã lỗi ổn định, ví dụ VALIDATION_ERROR."
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "description": "Chỉ có ở lỗi validate và ngoài production."
+              }
+            }
+          }
+        }
+      },
+      "AppConfig": {
+        "type": "object",
+        "required": [
+          "min_version_ios",
+          "min_version_android",
+          "latest_version",
+          "maintenance_mode",
+          "feature_flags",
+          "enabled_payment_methods",
+          "update"
+        ],
+        "properties": {
+          "min_version_ios": {
+            "type": "string"
+          },
+          "min_version_android": {
+            "type": "string"
+          },
+          "latest_version": {
+            "type": "string"
+          },
+          "maintenance_mode": {
+            "type": "boolean"
+          },
+          "feature_flags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "enabled_payment_methods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "momo",
+                "simulated"
+              ]
+            },
+            "description": "Danh sách phương thức thanh toán đang bật thực tế trên backend (ẩn cổng chưa triển khai)."
+          },
+          "update": {
+            "type": "object",
+            "required": [
+              "required",
+              "recommended"
+            ],
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "recommended": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "VolunteerRefreshResult": {
+        "type": "object",
+        "required": [
+          "token",
+          "refresh_token",
+          "expires_in",
+          "refresh_expires_in"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Access token HMAC 12 giờ cho tình nguyện viên"
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Refresh token HMAC 30 ngày (xoay vòng mỗi lần dùng)"
+          },
+          "expires_in": {
+            "type": "integer",
+            "const": 43200
+          },
+          "refresh_expires_in": {
+            "type": "integer",
+            "const": 2592000
+          }
+        }
+      },
+      "AppleOAuthStartBody": {
+        "type": "object",
+        "properties": {
+          "redirect_to": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "uri"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AppleVerifyBody": {
+        "type": "object",
+        "properties": {
+          "identity_token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 8000
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 256
+          },
+          "full_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 140
+          }
+        },
+        "required": [
+          "identity_token"
+        ],
+        "additionalProperties": false
+      },
+      "DeleteAccountBody": {
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string",
+            "const": "DELETE"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "confirmation"
+        ],
+        "additionalProperties": false
+      },
+      "VolunteerRefreshBody": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 2000
+          },
+          "device_info": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "additionalProperties": false
+      },
+      "VolunteerLogoutBody": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "additionalProperties": false
+      },
+      "MobileDeviceBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 4096
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "fcm",
+              "apns"
+            ]
+          },
+          "device_id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "app_version": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "token",
+          "platform",
+          "provider"
+        ],
+        "additionalProperties": false
+      },
+      "MobileDeviceDeleteBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 4096
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "CreateOrderBody": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                }
+              },
+              "required": [
+                "product_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pickup_slot_key": {
+            "default": "policy",
+            "type": "string",
+            "enum": [
+              "policy",
+              "now",
+              "2h",
+              "tonight",
+              "tomorrow"
+            ]
+          },
+          "payment_method": {
+            "type": "string",
+            "enum": [
+              "momo",
+              "zalopay",
+              "vnpay",
+              "card",
+              "vietqr"
+            ]
+          },
+          "voucher_code": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "donation_cents": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "customer_note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "receiver_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 140
+          },
+          "receiver_phone": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 20
+          },
+          "receiver_email": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "items",
+          "payment_method"
+        ],
+        "additionalProperties": false
+      },
+      "CreateMomoPaymentBody": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                }
+              },
+              "required": [
+                "product_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pickup_slot_key": {
+            "default": "policy",
+            "type": "string",
+            "enum": [
+              "policy",
+              "now",
+              "2h",
+              "tonight",
+              "tomorrow"
+            ]
+          },
+          "payment_method": {
+            "type": "string",
+            "const": "momo"
+          },
+          "voucher_code": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "donation_cents": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "customer_note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "receiver_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 140
+          },
+          "receiver_phone": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 20
+          },
+          "receiver_email": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "items",
+          "payment_method"
+        ],
+        "additionalProperties": false
+      },
+      "CreateComplaintBody": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reason_code": {
+            "type": "string",
+            "enum": [
+              "wrong_item",
+              "spoiled_expired",
+              "missing_items",
+              "other"
+            ]
+          },
+          "issue": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 5000
+          },
+          "image_urls": {
+            "minItems": 1,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "product_names": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            }
+          }
+        },
+        "required": [
+          "order_id",
+          "reason_code",
+          "issue",
+          "image_urls"
+        ],
+        "additionalProperties": false
+      },
+      "CreateWithdrawalBody": {
+        "type": "object",
+        "properties": {
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 50000,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "amount_cents"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

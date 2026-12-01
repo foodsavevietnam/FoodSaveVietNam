@@ -16,4 +16,6 @@ paths = [
 ]
 regexes = [
   '''^sb_publishable_[A-Za-z0-9_-]{20,}$''',
+  '''^mio_partner_withdraw_idem_v1$''',
+  '''^order-key-stale-01$''',
 ]

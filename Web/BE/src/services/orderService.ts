@@ -694,11 +694,32 @@ export const orderService = {
       ...body,
       payment_method: "momo"
     });
-    const payment = await momoPaymentService.createPayment(created.order);
-    return {
-      ...created,
-      payment
-    };
+    const hasMomoKeys = Boolean(env.MOMO_ACCESS_KEY?.trim() && env.MOMO_SECRET_KEY?.trim() && env.MOMO_PARTNER_CODE?.trim());
+    if (env.PAYMENT_PROVIDER === "simulated" && !hasMomoKeys) {
+      return {
+        ...created,
+        payment: created.payment ?? { provider: "simulated", simulated: true, pay_url: null, deeplink: null }
+      };
+    }
+    try {
+      const payment = await momoPaymentService.createPayment(created.order);
+      return {
+        ...created,
+        payment
+      };
+    } catch (providerError) {
+      await supabaseAdmin
+        .from("orders")
+        .update({
+          status: "cancelled",
+          cancelled_at: new Date().toISOString(),
+          cancel_reason: "payment_provider_error",
+          cancelled_by: "system"
+        })
+        .eq("id", created.order.id);
+      await restoreOrderStock(created.order.id, "always", "payment_provider_error");
+      throw providerError;
+    }
   },
 
   async refreshMomoPayment(actorId: string, actorRole: UserRole, orderId: string): Promise<{ order: Order; payment: unknown }> {

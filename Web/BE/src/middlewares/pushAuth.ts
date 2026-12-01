@@ -26,8 +26,8 @@ export const pushActor: RequestHandler = createVolunteerOrCustomerAuth({
 
 /**
  * Xác thực cho /push/devices (app di động iOS/Android): cho phép tình nguyện viên (HMAC OTP),
- * người mua ("customer") VÀ đối tác cửa hàng ("partner" — MIO Partner).
- * Các vai trò khác (charity, admin) bị từ chối 403.
+ * người mua ("customer"), đối tác cửa hàng ("partner") VÀ tổ chức từ thiện ("charity" — MIO Partner).
+ * Quản trị viên ("admin") bị từ chối 403.
  */
 export const mobileDeviceActor: RequestHandler = (req: Request, res: Response, next: NextFunction): void => {
   const [scheme, token] = (req.headers.authorization ?? "").split(" ");
@@ -53,7 +53,7 @@ export const mobileDeviceActor: RequestHandler = (req: Request, res: Response, n
       next(error);
       return;
     }
-    requireRoles("customer", "partner")(req, res, (roleError?: unknown) => {
+    requireRoles("customer", "partner", "charity")(req, res, (roleError?: unknown) => {
       if (roleError) {
         next(roleError);
         return;

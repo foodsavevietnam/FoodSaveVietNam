@@ -40,7 +40,7 @@ const optionalDistImport = async (rel) => {
   return import(pathToFileURL(file).href);
 };
 
-const { createOrderBodySchema, createComplaintBodySchema } = await import(distUrl("schemas/orderSchemas.js"));
+const { createOrderBodySchema, createMomoPaymentBodySchema, createComplaintBodySchema } = await import(distUrl("schemas/orderSchemas.js"));
 const { mobileDeviceBodySchema, mobileDeviceDeleteSchema } = await import(distUrl("routes/pushRoutes.js"));
 const { createWithdrawalBodySchema } = await import(distUrl("routes/partnerRoutes.js"));
 const { volunteerRefreshBodySchema, volunteerLogoutBodySchema } = await import(distUrl("routes/volunteerRoutes.js"));
@@ -241,7 +241,7 @@ const spec = {
         tags: ["push"],
         operationId: "registerPushDevice",
         summary: "Đăng ký token push native (iOS/Android)",
-        description: "Cần đăng nhập: JWT người mua (customer), đối tác cửa hàng (partner) hoặc token tình nguyện viên đã xác minh OTP (volunteer). Android chỉ dùng provider fcm; gửi push thực qua FCM HTTP v1 (iOS qua FCM bridge dùng provider fcm).",
+        description: "Cần đăng nhập: JWT người mua (customer), đối tác cửa hàng (partner), tổ chức từ thiện (charity) hoặc token tình nguyện viên đã xác minh OTP (volunteer). Android chỉ dùng provider fcm; gửi push thực qua FCM HTTP v1 (iOS qua FCM bridge dùng provider fcm).",
         security: [{ bearerAuth: [] }],
         requestBody: jsonBody("MobileDeviceBody"),
         responses: {
@@ -277,6 +277,23 @@ const spec = {
         requestBody: jsonBody("CreateOrderBody"),
         responses: {
           "201": created("Đã tạo đơn (hoặc phát lại kết quả cũ)"),
+          "400": badRequest400(),
+          ...authResponses,
+          ...idemResponses
+        }
+      }
+    },
+    "/orders/payments/momo": {
+      post: {
+        tags: ["orders"],
+        operationId: "createMomoPayment",
+        summary: "Tạo đơn hàng và khởi tạo phiên thanh toán MoMo",
+        description: "Cần đăng nhập, vai trò customer hoặc admin. Hỗ trợ Idempotency-Key chống tạo đơn trùng khi mạng chập chờn; nếu cổng MoMo báo lỗi sẽ tự hủy đơn và hoàn tồn kho nguyên tử.",
+        security: [{ bearerAuth: [] }],
+        parameters: [idemParam],
+        requestBody: jsonBody("CreateMomoPaymentBody"),
+        responses: {
+          "201": created("Đã tạo đơn và khởi tạo phiên MoMo (hoặc phát lại kết quả cũ)"),
           "400": badRequest400(),
           ...authResponses,
           ...idemResponses
@@ -427,6 +444,7 @@ const spec = {
       MobileDeviceBody: toSchema(mobileDeviceBodySchema),
       MobileDeviceDeleteBody: toSchema(mobileDeviceDeleteSchema),
       CreateOrderBody: toSchema(createOrderBodySchema),
+      CreateMomoPaymentBody: toSchema(createMomoPaymentBodySchema),
       CreateComplaintBody: toSchema(createComplaintBodySchema),
       CreateWithdrawalBody: toSchema(createWithdrawalBodySchema)
     }

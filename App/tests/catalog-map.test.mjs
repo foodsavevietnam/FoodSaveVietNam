@@ -264,7 +264,12 @@ describe("catalogClient", () => {
 });
 
 describe("mapProvider (SLA-backed, zero OSM tiles)", () => {
-  it("resolves valid Goong, VietMap, and Mapbox SLA style URLs", () => {
+  it("resolves valid OpenFreeMap (zero-key default), Goong, VietMap, and Mapbox style URLs", () => {
+    const freeDefault = resolveMapProviderConfig();
+    assert.equal(freeDefault.provider, "openfreemap");
+    assert.equal(freeDefault.hasApiKey, true);
+    assert.equal(freeDefault.styleUrl, "https://tiles.openfreemap.org/styles/liberty");
+
     const goong = resolveMapProviderConfig({ provider: "goong", apiKey: "goong-key-123" });
     assert.equal(goong.provider, "goong");
     assert.equal(goong.hasApiKey, true);

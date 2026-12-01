@@ -209,6 +209,15 @@ export const pushService = {
     }
   },
 
+  async sendToCharity(ownerId: string, payload: PushPayload): Promise<{ sent: number; removed: number }> {
+    try {
+      return await sendMobileToOwner({ kind: "user", id: ownerId }, payload);
+    } catch (error) {
+      logger.warn("Push tới tổ chức từ thiện thất bại", error instanceof Error ? error.message : error);
+      return { sent: 0, removed: 0 };
+    }
+  },
+
   /** Gửi cho mọi người mua đã bật thông báo (trừ ai đã tắt nhóm này). Mỗi người một lần. */
   async sendToAllCustomers(payload: PushPayload, group: NotifGroup): Promise<{ users: number; sent: number }> {
     try {

@@ -402,7 +402,7 @@ test("pushService.sendToUser & sendToPartner: gửi song song Web Push + FCM, b�
   assert.deepEqual(partnerSurvive, { sent: 0, removed: 0 });
 });
 
-test("mobileDeviceActor trên /push/devices: cho phép customer, partner, volunteer (OTP); chặn charity, admin & volunteer demo", async () => {
+test("mobileDeviceActor trên /push/devices: cho phép customer, partner, charity, volunteer (OTP); chặn admin & volunteer demo", async () => {
   // 1. Customer -> 200, role = "customer"
   const custRes = await callPush("POST", "/devices", "tok-cust", {
     token: TOK_ANDROID_ALIVE,
@@ -437,14 +437,14 @@ test("mobileDeviceActor trên /push/devices: cho phép customer, partner, volunt
   assert.equal(volRow.role, "volunteer");
   assert.equal(volRow.user_id, null);
 
-  // 4. Charity & Admin bị từ chối 403 trên /push/devices
+  // 4. Charity -> 200, role = "charity" (MIO Partner); Admin bị từ chối 403 trên /push/devices
   const charityRes = await callPush("POST", "/devices", "tok-charity", {
-    token: "fcm-charity-blocked-token-0010-abcd",
+    token: "fcm-charity-allowed-token-0010-abcd",
     platform: "android",
     provider: "fcm"
   });
-  assert.equal(charityRes.status, 403);
-  assert.equal((await charityRes.json()).error.code, "AUTH_FORBIDDEN");
+  assert.equal(charityRes.status, 200);
+  assert.equal(db.table("mobile_push_tokens").find((r) => r.token === "fcm-charity-allowed-token-0010-abcd").role, "charity");
 
   const adminRes = await callPush("POST", "/devices", "tok-admin", {
     token: "fcm-admin-blocked-token-0011-abcdef",

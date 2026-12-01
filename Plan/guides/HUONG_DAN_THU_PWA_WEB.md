@@ -1,4 +1,6 @@
-# Kiểm thử tay App người mua (FOODSAVE_APP.html) trên điện thoại thật
+# Kiểm thử tay PWA web người mua (FOODSAVE_APP.html) trên điện thoại thật
+
+> Áp dụng cho **PWA web** `Web/FE/FOODSAVE_APP.html`. Checklist cho **app native** iOS/Android xem `Plan/mobile/70-QA-CHECKLIST.md`. (Đổi tên từ `HUONG_DAN_THU_APP_NGUOI_MUA.md` ngày 2026-12-01.)
 
 Cần: bản triển khai HTTPS (Netlify) hoặc `localhost`; SQL 028→037 đã chạy; biến môi trường Netlify đủ (VAPID_*, PAYMENT_PROVIDER...); Supabase đã bật Email OTP (mục "Cấu hình Supabase" trong README). Làm trên **Android (Chrome)** và **iPhone (Safari, iOS ≥ 16.4)**; đánh dấu từng dòng.
 

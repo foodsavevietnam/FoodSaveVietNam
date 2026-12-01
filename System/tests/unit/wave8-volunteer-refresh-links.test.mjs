@@ -345,26 +345,36 @@ test("Universal Links, App Links, netlify.toml headers, and Wave 8 OpenAPI gener
   const aasaRaw = fs.readFileSync(path.join(ROOT, "Web", "FE", ".well-known", "apple-app-site-association"), "utf8");
   const aasa = JSON.parse(aasaRaw);
   assert.deepEqual(aasa.applinks.apps, []);
-  assert.equal(aasa.applinks.details.length, 1);
-  assert.deepEqual(aasa.applinks.details[0].appIDs, ["TEAMID_PLACEHOLDER.vn.mio.app"]);
-  const paths = aasa.applinks.details[0].components.map((c) => c["/"]);
-  assert.deepEqual(paths, [
+  assert.equal(aasa.applinks.details.length, 2);
+  assert.deepEqual(aasa.applinks.details[0].appIDs, ["TEAMID_PLACEHOLDER.vn.mio.foodsave"]);
+  assert.deepEqual(aasa.applinks.details[1].appIDs, ["TEAMID_PLACEHOLDER.vn.mio.partner"]);
+  const buyerPaths = aasa.applinks.details[0].components.map((c) => c["/"]);
+  assert.deepEqual(buyerPaths, [
     "/FOODSAVE_APP.html",
     "/FOODSAVE_USER.html",
-    "/FOODSAVE_VOLUNTEER.html",
     "/orders/*",
     "/deals/*",
+    "/stores/*",
     "/auth/callback"
+  ]);
+  const partnerPaths = aasa.applinks.details[1].components.map((c) => c["/"]);
+  assert.deepEqual(partnerPaths, [
+    "/FOODSAVE_PARTNER.html",
+    "/FOODSAVE_CHARITY.html",
+    "/FOODSAVE_VOLUNTEER.html",
+    "/partner/*",
+    "/tinh-nguyen/*"
   ]);
 
   const assetLinksRaw = fs.readFileSync(path.join(ROOT, "Web", "FE", ".well-known", "assetlinks.json"), "utf8");
   const assetLinks = JSON.parse(assetLinksRaw);
   assert.equal(Array.isArray(assetLinks), true);
-  assert.equal(assetLinks.length, 1);
+  assert.equal(assetLinks.length, 2);
   assert.deepEqual(assetLinks[0].relation, ["delegate_permission/common.handle_all_urls"]);
   assert.equal(assetLinks[0].target.namespace, "android_app");
-  assert.equal(assetLinks[0].target.package_name, "vn.mio.app");
+  assert.equal(assetLinks[0].target.package_name, "vn.mio.foodsave");
   assert.equal(assetLinks[0].target.sha256_cert_fingerprints.length, 1);
+  assert.equal(assetLinks[1].target.package_name, "vn.mio.partner");
 
   const netlifyToml = fs.readFileSync(path.join(ROOT, "netlify.toml"), "utf8");
   assert.match(

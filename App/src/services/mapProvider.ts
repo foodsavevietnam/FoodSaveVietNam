@@ -1,6 +1,6 @@
 import type { MobilePlatform, StoreSummary } from "../types/api";
 
-export type MapProviderName = "goong" | "vietmap" | "mapbox";
+export type MapProviderName = "openfreemap" | "goong" | "vietmap" | "mapbox";
 
 export interface GeoPoint {
   latitude: number;
@@ -25,7 +25,10 @@ export interface MapProviderConfig {
 
 const FORBIDDEN_OSM_DOMAINS = ["openstreetmap.org", "tile.osm.org", "opentopomap.org"] as const;
 
+const OPENFREEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+
 const PROVIDER_ATTRIBUTION: Record<MapProviderName, string> = {
+  openfreemap: "© OpenFreeMap · OpenMapTiles",
   goong: "© Goong Maps",
   vietmap: "© VietMap",
   mapbox: "© Mapbox"
@@ -57,6 +60,7 @@ export function assertNoDirectOsmTiles(url: string): void {
 }
 
 function resolveEnvApiKey(provider: MapProviderName): string | null {
+  if (provider === "openfreemap") return null;
   if (typeof process === "undefined" || !process.env) return null;
   const providerKey =
     provider === "goong"
@@ -74,22 +78,34 @@ function normalizeProvider(raw?: string | null): MapProviderName {
   const candidate = (
     raw ??
     (typeof process !== "undefined" ? process.env?.EXPO_PUBLIC_MAP_PROVIDER : undefined) ??
-    "goong"
+    "openfreemap"
   )
     .trim()
     .toLowerCase();
 
-  if (candidate === "" || candidate === "goong") return "goong";
+  if (candidate === "" || candidate === "openfreemap") return "openfreemap";
+  if (candidate === "goong") return "goong";
   if (candidate === "vietmap") return "vietmap";
   if (candidate === "mapbox") return "mapbox";
 
   throw new Error(
-    `Unsupported map provider "${candidate}". Only SLA-backed providers ("goong", "vietmap", "mapbox") are allowed.`
+    `Unsupported map provider "${candidate}". Only approved providers ("openfreemap", "goong", "vietmap", "mapbox") are allowed.`
   );
 }
 
 export function resolveMapProviderConfig(input: MapProviderInput = {}): MapProviderConfig {
   const provider = normalizeProvider(input.provider);
+
+  if (provider === "openfreemap") {
+    assertNoDirectOsmTiles(OPENFREEMAP_STYLE_URL);
+    return {
+      provider: "openfreemap",
+      styleUrl: OPENFREEMAP_STYLE_URL,
+      hasApiKey: true,
+      attribution: PROVIDER_ATTRIBUTION.openfreemap
+    };
+  }
+
   const rawKey = input.apiKey === undefined ? resolveEnvApiKey(provider) : (input.apiKey ?? "");
   const apiKey = rawKey ? rawKey.trim() : "";
 

@@ -3,14 +3,24 @@
     "apps": [],
     "details": [
       {
-        "appIDs": ["TEAMID_PLACEHOLDER.vn.mio.app"],
+        "appIDs": ["TEAMID_PLACEHOLDER.vn.mio.foodsave"],
         "components": [
           { "/": "/FOODSAVE_APP.html", "comment": "Buyer PWA/App entry" },
           { "/": "/FOODSAVE_USER.html", "comment": "Buyer web entry" },
-          { "/": "/FOODSAVE_VOLUNTEER.html", "comment": "Volunteer entry" },
           { "/": "/orders/*", "comment": "Order deep link" },
           { "/": "/deals/*", "comment": "Deal deep link" },
+          { "/": "/stores/*", "comment": "Store deep link" },
           { "/": "/auth/callback", "comment": "OAuth & MoMo return callback" }
+        ]
+      },
+      {
+        "appIDs": ["TEAMID_PLACEHOLDER.vn.mio.partner"],
+        "components": [
+          { "/": "/FOODSAVE_PARTNER.html", "comment": "Partner counter entry" },
+          { "/": "/FOODSAVE_CHARITY.html", "comment": "Charity coordinator entry" },
+          { "/": "/FOODSAVE_VOLUNTEER.html", "comment": "Volunteer entry" },
+          { "/": "/partner/*", "comment": "Partner deep link" },
+          { "/": "/tinh-nguyen/*", "comment": "Volunteer deep link" }
         ]
       }
     ]

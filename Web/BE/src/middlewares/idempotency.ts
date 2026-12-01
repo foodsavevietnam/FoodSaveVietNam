@@ -34,7 +34,8 @@ export const idempotency = (scope: string): RequestHandler => {
       return;
     }
 
-    const ownerId = req.user?.id ?? req.profile?.id;
+    const volunteerId = typeof res.locals.volunteerId === "string" ? res.locals.volunteerId : undefined;
+    const ownerId = req.user?.id ?? req.profile?.id ?? volunteerId;
     if (!ownerId) {
       next();
       return;

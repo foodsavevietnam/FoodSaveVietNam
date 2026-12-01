@@ -34,6 +34,7 @@ Dự án React Native + Expo Router + TypeScript độc lập hoàn toàn với 
 - `App/app/`: màn hình định tuyến theo 3 chế độ (Người mua, Tình nguyện viên `volunteer`, Quầy đối tác `partner`).
 - `App/src/`: các lớp `api/`, `auth/`, `components/`, `context/`, `services/`, `theme/`, `types/`.
 - `App/tests/`: 18 bộ kiểm thử Mobile độc lập (`npm run test:mobile`).
+- Kế hoạch phát triển app (2 app 1 codebase, tính năng, thuật toán Chuyến gom, backlog 3 đợt): `Plan/mobile/`.
 
 ## 3. Phân khu `UI/` — Thương hiệu, Mẫu Email & Đối chiếu Giao diện
 - `UI/brand/`: logo chuẩn MIO (`mio-logo-full.png`, `mio-logo-square.png`).
@@ -50,7 +51,8 @@ Dự án React Native + Expo Router + TypeScript độc lập hoàn toàn với 
 - `System/sprint/`: công cụ điều phối Sprint (`board.py`, `board_status.py`).
 
 ## 5. Phân khu `Plan/` — Kế hoạch, Đặc tả & Tài liệu
-- `Plan/TASKS.md`: kế hoạch tổng thể 7 giai đoạn sửa lỗi, vận hành và mở rộng hệ thống.
+- `Plan/TASKS.md`: kế hoạch tổng thể sửa lỗi, vận hành và mở rộng hệ thống web/backend (GĐ 0–6); GĐ 7 chỉ trỏ sang `Plan/mobile/`.
+- `Plan/mobile/`: bộ kế hoạch Mobile App (00 tổng quan → 10 nghiên cứu → 20/21 tính năng → 30 thuật toán Chuyến gom → 40 UX → 50 kỹ thuật → 60/61 backlog & SQL/API → 70 QA → 90 lịch sử).
 - `Plan/specs/`: đặc tả thiết kế kỹ thuật hiện hành (`Admin Portal`, `Live Location`).
-- `Plan/guides/`: tài liệu hướng dẫn cấu trúc, tham chiếu Backend và checklist QA.
+- `Plan/guides/`: tài liệu hướng dẫn cấu trúc, tham chiếu Backend và checklist QA PWA web (`HUONG_DAN_THU_PWA_WEB.md`).
 - `Plan/reports/`: tài liệu giới thiệu dự án, tính năng marketing, phân tích nghiệp vụ và báo cáo.

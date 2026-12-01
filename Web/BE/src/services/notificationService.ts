@@ -30,6 +30,12 @@ const PARTNER_PUSH_TYPES = new Set([
   "donation-claimed", "donation-volunteer-en-route", "withdrawal-update", "verification-result"
 ]);
 
+// Loại thông báo của TỔ CHỨC TỪ THIỆN được đẩy tới MIO Partner Mobile (FCM)
+const CHARITY_PUSH_TYPES = new Set([
+  "donation-new", "donation-offered", "donation-update", "donation-volunteer-en-route",
+  "donation-completed", "verification-result"
+]);
+
 /** Đường dẫn trong app người mua: chi tiết đơn, chat, khiếu nại, màn Voucher */
 export const appPushUrl = (input: Pick<NewNotification, "type" | "relatedType" | "relatedId">): string => {
   if (input.type === "voucher-new") return "/FOODSAVE_APP.html#voucher";
@@ -48,6 +54,11 @@ const partnerPushUrl = (input: NewNotification): string => {
   if (input.relatedType === "order" && input.relatedId) return `/FOODSAVE_PARTNER.html#${input.type === "order-chat" ? "chat" : "order"}=${input.relatedId}`;
   if (input.relatedType === "complaint" && input.relatedId) return `/FOODSAVE_PARTNER.html#complaint=${input.relatedId}`;
   return "/FOODSAVE_PARTNER.html";
+};
+
+const charityPushUrl = (input: NewNotification): string => {
+  if (input.relatedType === "donation" && input.relatedId) return `/FOODSAVE_CHARITY.html#donation=${input.relatedId}`;
+  return "/FOODSAVE_CHARITY.html";
 };
 
 const sendPush = async (input: NewNotification): Promise<void> => {
@@ -73,6 +84,18 @@ const sendPush = async (input: NewNotification): Promise<void> => {
       url: partnerUrl,
       appUrl: partnerUrl,
       tag: `partner-${input.type}-${input.relatedId ?? ""}`,
+      type: input.type
+    });
+    return;
+  }
+  if (input.roleTarget === "charity" && CHARITY_PUSH_TYPES.has(input.type)) {
+    const charityUrl = charityPushUrl(input);
+    await pushService.sendToCharity(input.recipientId, {
+      title: input.title,
+      body: input.body,
+      url: charityUrl,
+      appUrl: charityUrl,
+      tag: `charity-${input.type}-${input.relatedId ?? ""}`,
       type: input.type
     });
   }

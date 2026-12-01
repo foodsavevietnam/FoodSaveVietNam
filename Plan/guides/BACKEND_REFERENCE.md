@@ -277,7 +277,7 @@ Replace the existing localStorage sync methods with HTTP calls:
 - Cấu hình Supabase cho Gmail + OTP: Authentication → Providers → bật Email; Email Templates (Magic Link và Confirm signup) đổi nội dung để gửi mã `{{ .Token }}` thay vì link; URL Configuration → thêm `https://<tên miền>/FOODSAVE_APP.html` vào Redirect URLs (cho Google/Facebook); Rate Limits: mặc định chỉ vài email mỗi giờ, khi chạy thật nên gắn SMTP riêng.
 - Thông báo đẩy: biến môi trường VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (tạo bằng `npm run gen:vapid`). SQL 032 và 037. iPhone cần iOS ≥ 16.4 và "Thêm vào Màn hình chính".
 - Cài app: web hiện thanh "Cài app FoodSave" trên điện thoại (không tự chuyển hướng); app cài ra mở `FOODSAVE_APP.html` (`manifest-app.webmanifest`). Mỗi lần phát hành đổi `CACHE_VERSION` trong `sw.js`.
-- Kiểm thử: `npm run typecheck`, `npm run test:order` (79 kịch bản, database giả). Kiểm thử tay trên máy thật: `HUONG_DAN_THU_APP_NGUOI_MUA.md`.
+- Kiểm thử: `npm run typecheck`, `npm run test:order` (79 kịch bản, database giả). Kiểm thử tay trên máy thật: `HUONG_DAN_THU_PWA_WEB.md` (PWA web) và `Plan/mobile/70-QA-CHECKLIST.md` (app native).
 
 ## Eco Impact Tracker
 

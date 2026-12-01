@@ -208,6 +208,27 @@ function resolvePartnerHashFragment(hash: string): string | null {
   if (key === "order") return `/(partner)?orderId=${value}`;
   if (key === "chat") return `/order/${value}/chat`;
   if (key === "complaint") return "/(partner)/complaints";
+  if (key === "donation") return `/(partner)?donationId=${value}`;
+
+  return null;
+}
+
+function resolveVolunteerHashFragment(hash: string): string | null {
+  const cleanHash = hash.replace(/^#/, "").trim();
+  if (!cleanHash) {
+    return "/(volunteer)";
+  }
+
+  const eqIdx = cleanHash.indexOf("=");
+  if (eqIdx === -1) return null;
+
+  const key = cleanHash.slice(0, eqIdx).trim().toLowerCase();
+  const value = cleanHash.slice(eqIdx + 1).trim();
+  if (!isValidUuid(value)) return null;
+
+  if (key === "task" || key === "donation") {
+    return `/(volunteer)/task/${value}`;
+  }
 
   return null;
 }
@@ -220,9 +241,14 @@ function resolveStructuredPath(pathname: string, searchParams: URLSearchParams, 
     return resolveHashFragment(hash);
   }
 
-  // Đường dẫn push cho Đối tác: /FOODSAVE_PARTNER.html#order|chat|complaint=<uuid>
-  if (normalizedPath === "/FOODSAVE_PARTNER.html") {
+  // Đường dẫn push cho Đối tác / Tổ chức từ thiện: /FOODSAVE_PARTNER.html | /FOODSAVE_CHARITY.html
+  if (normalizedPath === "/FOODSAVE_PARTNER.html" || normalizedPath === "/FOODSAVE_CHARITY.html") {
     return resolvePartnerHashFragment(hash);
+  }
+
+  // Đường dẫn push cho Tình nguyện viên: /FOODSAVE_VOLUNTEER.html#task=<uuid>
+  if (normalizedPath === "/FOODSAVE_VOLUNTEER.html") {
+    return resolveVolunteerHashFragment(hash);
   }
 
   const segments = normalizedPath.split("/").filter(Boolean);
@@ -237,15 +263,39 @@ function resolveStructuredPath(pathname: string, searchParams: URLSearchParams, 
   const second = segments[1];
   const third = segments[2]?.toLowerCase();
 
-  if (first === "orders" && second && isValidUuid(second)) {
+  if ((first === "orders" || first === "order") && second && isValidUuid(second)) {
     if (segments.length === 2) return `/order/${second}`;
     if (segments.length === 3 && third === "chat") return `/order/${second}/chat`;
     if (segments.length === 3 && third === "complaint") return `/order/${second}/complaint`;
     return null;
   }
 
-  if (first === "deals" && segments.length === 2 && second && isValidUuid(second)) {
+  if ((first === "deals" || first === "deal") && segments.length === 2 && second && isValidUuid(second)) {
     return `/product/${second}`;
+  }
+
+  if ((first === "stores" || first === "store") && segments.length === 2 && second && isValidUuid(second)) {
+    return `/store/${second}`;
+  }
+
+  if (
+    (first === "tinh-nguyen" || first === "volunteer") &&
+    segments.length === 3 &&
+    second?.toLowerCase() === "task" &&
+    segments[2] &&
+    isValidUuid(segments[2])
+  ) {
+    return `/(volunteer)/task/${segments[2]}`;
+  }
+
+  if (
+    first === "partner" &&
+    segments.length === 3 &&
+    second?.toLowerCase() === "orders" &&
+    segments[2] &&
+    isValidUuid(segments[2])
+  ) {
+    return `/(partner)?orderId=${segments[2]}`;
   }
 
   if (first === "payment" && segments.length === 2 && second?.toLowerCase() === "return") {
@@ -296,8 +346,8 @@ export function resolveDeepLinkRoute(rawUrl: string | null | undefined): string 
 
   const protocol = parsed.protocol.toLowerCase();
 
-  // Custom scheme của app: mio://orders/<uuid>, mio://deals/<uuid>, mio://payment/return?orderId=<uuid>
-  if (protocol === "mio:") {
+  // Custom scheme của 2 app: mio://... (Buyer) và miopartner://... (MIO Partner)
+  if (protocol === "mio:" || protocol === "miopartner:") {
     const host = parsed.hostname.toLowerCase();
     if (!host) return null;
     const combinedPath = `/${host}${parsed.pathname === "/" ? "" : parsed.pathname}`;

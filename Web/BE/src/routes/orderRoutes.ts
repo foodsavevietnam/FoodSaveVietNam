@@ -26,7 +26,7 @@ export const orderRoutes = Router();
 
 orderRoutes.get("/", requireRoles("customer", "partner", "admin"), validateRequest({ query: orderListQuerySchema }), asyncHandler(orderController.listOrders));
 orderRoutes.post("/", requireRoles("customer", "admin"), validateRequest({ body: createOrderBodySchema }), idempotency("POST /orders"), asyncHandler(orderController.createOrder));
-orderRoutes.post("/payments/momo", requireRoles("customer", "admin"), validateRequest({ body: createMomoPaymentBodySchema }), asyncHandler(orderController.createMomoPayment));
+orderRoutes.post("/payments/momo", requireRoles("customer", "admin"), validateRequest({ body: createMomoPaymentBodySchema }), idempotency("POST /orders/payments/momo"), asyncHandler(orderController.createMomoPayment));
 orderRoutes.post("/payments/momo/webhook/mock", requireRoles("admin"), validateRequest({ body: momoWebhookMockBodySchema }), asyncHandler(orderController.mockMomoWebhook));
 orderRoutes.get("/complaints/list", requireRoles("customer", "partner", "admin"), validateRequest({ query: complaintListQuerySchema }), asyncHandler(orderController.listComplaints));
 orderRoutes.post("/complaints/upload-url", requireRoles("customer", "partner", "admin"), validateRequest({ body: complaintUploadBodySchema }), asyncHandler(orderController.complaintUploadUrl));

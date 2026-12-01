@@ -8,28 +8,59 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "http://localhost:4000/api/v1",
-        "EXPO_PUBLIC_MAP_PROVIDER": "goong"
+        "APP_VARIANT": "buyer",
+        "EXPO_PUBLIC_API_BASE_URL": "http://localhost:8080/api/v1",
+        "EXPO_PUBLIC_MAP_PROVIDER": "openfreemap"
+      }
+    },
+    "development-partner": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "APP_VARIANT": "partner",
+        "EXPO_PUBLIC_API_BASE_URL": "http://localhost:8080/api/v1",
+        "EXPO_PUBLIC_MAP_PROVIDER": "openfreemap"
       }
     },
     "staging": {
       "distribution": "internal",
-      "channel": "staging",
+      "channel": "staging-buyer",
       "env": {
+        "APP_VARIANT": "buyer",
         "EXPO_PUBLIC_API_BASE_URL": "https://makeitorganized.netlify.app/api/v1",
-        "EXPO_PUBLIC_MAP_PROVIDER": "goong"
+        "EXPO_PUBLIC_MAP_PROVIDER": "openfreemap"
+      }
+    },
+    "staging-partner": {
+      "distribution": "internal",
+      "channel": "staging-partner",
+      "env": {
+        "APP_VARIANT": "partner",
+        "EXPO_PUBLIC_API_BASE_URL": "https://makeitorganized.netlify.app/api/v1",
+        "EXPO_PUBLIC_MAP_PROVIDER": "openfreemap"
       }
     },
     "production": {
       "autoIncrement": true,
-      "channel": "production",
+      "channel": "production-buyer",
       "env": {
+        "APP_VARIANT": "buyer",
         "EXPO_PUBLIC_API_BASE_URL": "https://api.mio.vn/api/v1",
-        "EXPO_PUBLIC_MAP_PROVIDER": "goong"
+        "EXPO_PUBLIC_MAP_PROVIDER": "openfreemap"
+      }
+    },
+    "production-partner": {
+      "autoIncrement": true,
+      "channel": "production-partner",
+      "env": {
+        "APP_VARIANT": "partner",
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.mio.vn/api/v1",
+        "EXPO_PUBLIC_MAP_PROVIDER": "openfreemap"
       }
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "production-partner": {}
   }
 }

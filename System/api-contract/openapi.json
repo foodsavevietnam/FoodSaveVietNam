@@ -463,7 +463,7 @@
         ],
         "operationId": "registerPushDevice",
         "summary": "Đăng ký token push native (iOS/Android)",
-        "description": "Cần đăng nhập: JWT người mua (customer), đối tác cửa hàng (partner) hoặc token tình nguyện viên đã xác minh OTP (volunteer). Android chỉ dùng provider fcm; gửi push thực qua FCM HTTP v1 (iOS qua FCM bridge dùng provider fcm).",
+        "description": "Cần đăng nhập: JWT người mua (customer), đối tác cửa hàng (partner), tổ chức từ thiện (charity) hoặc token tình nguyện viên đã xác minh OTP (volunteer). Android chỉ dùng provider fcm; gửi push thực qua FCM HTTP v1 (iOS qua FCM bridge dùng provider fcm).",
         "security": [
           {
             "bearerAuth": []
@@ -637,6 +637,78 @@
         "responses": {
           "201": {
             "description": "Đã tạo đơn (hoặc phát lại kết quả cũ)",
+            "headers": {
+              "Idempotent-Replayed": {
+                "$ref": "#/components/headers/IdempotentReplayed"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Idempotency-Key sai định dạng (IDEMPOTENCY_KEY_INVALID) hoặc body không phải JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/IdempotencyInProgress"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "503": {
+            "$ref": "#/components/responses/IdempotencyUnavailable"
+          }
+        }
+      }
+    },
+    "/orders/payments/momo": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "operationId": "createMomoPayment",
+        "summary": "Tạo đơn hàng và khởi tạo phiên thanh toán MoMo",
+        "description": "Cần đăng nhập, vai trò customer hoặc admin. Hỗ trợ Idempotency-Key chống tạo đơn trùng khi mạng chập chờn; nếu cổng MoMo báo lỗi sẽ tự hủy đơn và hoàn tồn kho nguyên tử.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMomoPaymentBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo đơn và khởi tạo phiên MoMo (hoặc phát lại kết quả cũ)",
             "headers": {
               "Idempotent-Replayed": {
                 "$ref": "#/components/headers/IdempotentReplayed"
@@ -1286,6 +1358,87 @@
               "card",
               "vietqr"
             ]
+          },
+          "voucher_code": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "donation_cents": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "customer_note": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "receiver_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 140
+          },
+          "receiver_phone": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 20
+          },
+          "receiver_email": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "items",
+          "payment_method"
+        ],
+        "additionalProperties": false
+      },
+      "CreateMomoPaymentBody": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99
+                }
+              },
+              "required": [
+                "product_id",
+                "quantity"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pickup_slot_key": {
+            "default": "policy",
+            "type": "string",
+            "enum": [
+              "policy",
+              "now",
+              "2h",
+              "tonight",
+              "tomorrow"
+            ]
+          },
+          "payment_method": {
+            "type": "string",
+            "const": "momo"
           },
           "voucher_code": {
             "type": "string",

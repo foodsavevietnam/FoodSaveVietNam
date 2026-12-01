@@ -126,6 +126,28 @@ test("resolveDeepLinkRoute maps all 6 backend push & universal link patterns acc
     "/(buyer)/profile?tab=vouchers"
   );
 
+  // 4b. Volunteer task push, Charity donation push, Store deep-link & miopartner:// scheme
+  assert.equal(
+    resolveDeepLinkRoute(`/FOODSAVE_VOLUNTEER.html#task=${SAMPLE_UUID}`),
+    `/(volunteer)/task/${SAMPLE_UUID}`
+  );
+  assert.equal(
+    resolveDeepLinkRoute(`miopartner://tinh-nguyen/task/${SAMPLE_UUID}`),
+    `/(volunteer)/task/${SAMPLE_UUID}`
+  );
+  assert.equal(
+    resolveDeepLinkRoute(`miopartner://partner/orders/${SAMPLE_UUID}`),
+    `/(partner)?orderId=${SAMPLE_UUID}`
+  );
+  assert.equal(
+    resolveDeepLinkRoute(`/FOODSAVE_CHARITY.html#donation=${SAMPLE_UUID}`),
+    `/(partner)?donationId=${SAMPLE_UUID}`
+  );
+  assert.equal(
+    resolveDeepLinkRoute(`mio://stores/${SAMPLE_UUID}`),
+    `/store/${SAMPLE_UUID}`
+  );
+
   // 5. Deals -> product detail (custom scheme & Universal Link)
   assert.equal(
     resolveDeepLinkRoute(`mio://deals/${SAMPLE_UUID}`),

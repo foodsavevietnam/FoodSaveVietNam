@@ -367,6 +367,60 @@ export default function BuyerProfileScreen(props?: BuyerProfileScreenProps) {
           </View>
         </View>
 
+        {/* 3 Cụm Menu Hộ Chiếu Xanh MIO (Độc bản MIO: Vườn cây Uy tín, Mua Tổ chức Trợ giá, Cổng MIO Partner) */}
+        <View style={{ backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, overflow: "hidden", borderWidth: 1, borderColor: COLORS.border }}>
+          <Pressable
+            onPress={() => Alert.alert("Vườn Cây Uy Tín MIO", `Điểm uy tín hiện tại: ${trust?.points ?? 100} điểm. Nhận túi đúng giờ đã hẹn để tích giọt xanh mở khóa thêm ưu đãi.`)}
+            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: "700", color: COLORS.text }}>🌳  Vườn Cây Uy Tín & Ví Hoàn Tiền</Text>
+            <Text style={{ color: COLORS.brand, fontWeight: "800", fontSize: 12.5 }}>
+              {formatVnd(trust?.wallet_balance_cents ?? 0)} ›
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => Alert.alert("Mua Tổ Chức & Từ Thiện Trợ Giá", "Bếp ăn xã hội và tổ chức từ thiện đặt gom từ 10 kg được áp dụng bậc giá trợ giá xã hội và miễn phí nền tảng 0đ.")}
+            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: "600", color: COLORS.text }}>🏛️  Đặt mua cho Tổ chức & Từ thiện trợ giá</Text>
+            <Text style={{ color: COLORS.textSubtle, fontSize: 16 }}>›</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setActiveTab("vouchers")}
+            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: SPACING.md }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: "600", color: COLORS.text }}>🎟️  Kho Ưu Đãi Xanh & Mời bạn bè</Text>
+            <Text style={{ color: COLORS.textMuted, fontSize: 12.5 }}>{vouchers.length} mã ›</Text>
+          </Pressable>
+        </View>
+
+        <View style={{ backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, overflow: "hidden", borderWidth: 1, borderColor: COLORS.border }}>
+          <Pressable
+            onPress={() => router.push("/(buyer)/map")}
+            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: "600", color: COLORS.text }}>🛣️  Cung đường về nhà & Bản đồ xanh</Text>
+            <Text style={{ color: COLORS.textSubtle, fontSize: 16 }}>›</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/(buyer)/cart")}
+            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: SPACING.md }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: "600", color: COLORS.text }}>💳  Phương thức thanh toán (MoMo / Ví MIO)</Text>
+            <Text style={{ color: COLORS.textSubtle, fontSize: 16 }}>›</Text>
+          </Pressable>
+        </View>
+
+        <View style={{ backgroundColor: COLORS.surface, borderRadius: RADIUS.lg, overflow: "hidden", borderWidth: 1, borderColor: COLORS.border }}>
+          <Pressable
+            onPress={() => router.push("/(partner)")}
+            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: SPACING.md }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: "800", color: COLORS.brand }}>🏪  Chuyển sang Cổng Cửa Hàng (MIO Partner)</Text>
+            <Text style={{ color: COLORS.amberDeep, fontWeight: "800", fontSize: 12.5 }}>Mở quầy ›</Text>
+          </Pressable>
+        </View>
+
         {loading ? (
           <View style={styles.loadingRow}>
             <ActivityIndicator color={COLORS.brand} />
